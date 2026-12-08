@@ -1,5 +1,9 @@
 # Notes de version
 
+## 0.6.1 — 8 décembre 2026 — version expérimentale
+
+- Ajout de la licence GNU GPL version 3.
+
 ## 0.6.0 — 8 décembre 2026 — version expérimentale
 
 - Reconstruction LoD 2.2 d'une zone (BD TOPO, LiDAR HD, roofer 1.0.0), sous Windows sans Docker.

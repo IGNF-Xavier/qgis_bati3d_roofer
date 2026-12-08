@@ -1,6 +1,6 @@
 # Bâtiments 3D (roofer) — extension QGIS
 
-> **Version expérimentale (0.6.0), non officielle.**
+> **Version expérimentale (0.6.1), non officielle.**
 
 Reconstruit en 3D (LoD 2.2) les bâtiments d'une zone à partir de la **BD TOPO** et du
 **LiDAR HD** de la Géoplateforme, avec [roofer](https://github.com/3DBAG/roofer), sous Windows
@@ -14,7 +14,8 @@ et sans Docker.
 
 Testé sous Windows 11 avec QGIS 3.44.8 et 3.44.16.
 
-1. Télécharger [batiments3d.zip](batiments3d.zip).
+1. Télécharger `batiments3d.zip` depuis la
+   [dernière version publiée](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases).
 2. Dans QGIS : Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
 3. Après une mise à jour, redémarrer QGIS.
 
@@ -83,6 +84,12 @@ La chaîne de calcul et son réglage sont repris du dépôt
 | `extension/batiments3d/` | l'extension QGIS |
 | `scripts/` | scripts autonomes |
 | `comparaison/` | comparaison avec batiment3d.ign.fr ([notice](comparaison/LISEZ-MOI.txt)) et entre deux CityJSON |
+
+## Licence
+
+© 2026 Xavier Thauvin. Distribué sous licence [GNU GPL version 3](LICENSE).
+Le fichier `build_pdal_pipeline.py`, repris d'IGNfab, reste sous licence MIT
+([texte](extension/batiments3d/LICENSE_ignfab.txt)).
 
 ## Crédits
 
