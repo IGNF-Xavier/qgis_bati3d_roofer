@@ -1,0 +1,55 @@
+# Parametres de comparer_site.py : tout ce qui peut changer d'un essai a l'autre.
+# Les chemins relatifs sont lus par rapport a ce fichier.
+# Chaque valeur peut etre remplacee en ligne de commande (voir  python comparer_site.py --help).
+
+[notre_calcul]
+# Dossier d'un calcul de l'extension : il doit contenir batiments.city.json
+resultat = "../sorties/73-avenue-de-paris-94160-saint-mande_20261201-154250"
+# Zone demandee en Lambert-93 [xmin, ymin, xmax, ymax]. Vide : zone.json du calcul s'il existe, sinon emprise du CityJSON.
+# zone_l93 = [657520, 6860535, 658020, 6861035]
+
+[site]
+# Index des tuiles 3D du site batiment3d.ign.fr (lu dans config.json de la page du site)
+url_tileset = "https://prd-ign-mut-bat3.s3.sbg.io.cloud.ovh.net/tileset.json"
+dossier_tuiles = "tuiles_site"       # copie locale des tuiles
+retelecharger = false                # true : retelecharge meme si les tuiles existent
+marge_m = 450                        # rayon (m) autour du centre de la zone pour choisir les tuiles
+marge_zone_m = 150                   # batiments du site gardes dans notre zone elargie de cette marge (m)
+# Centre de la zone en WGS84 [latitude, longitude]. Vide : centre de notre CityJSON.
+point = []
+
+[alignement]
+# Decalage vertical entre les altitudes du site et les notres (IGN69).
+#  "auto"     : decalage = mediane des ecarts de point bas sur les batiments communs
+#  "decalage" : valeur fixe donnee par decalage_m (metres a ajouter aux altitudes du site)
+#  "aucun"    : aucune correction
+mode_vertical = "auto"
+decalage_m = 0.0
+
+[seuils]
+ecarts_m = [0.5, 1.0, 2.0]           # seuils d'ecart de hauteur (m) pour les proportions
+ecarts_relatifs = [0.05, 0.10, 0.25] # seuils d'ecart relatif (surface de toit, volume)
+nombre_pires = 20                    # batiments les plus eloignes listes dans le rapport
+classement_pires = "hauteur_moyenne" # "hauteur_moyenne" (robuste aux pointes) ou "point_haut"
+tolerance_zone_m = 5                 # un batiment du site est "dans la zone" si son centre y est, a cette marge pres
+
+[navigateur]
+# Edge ou Chrome sans fenetre, qui decode les maillages (compression meshopt).
+chemin = ""                          # vide : detection automatique
+delai_max_s = 300                    # abandon au bout de ce delai
+largeur = 1400
+hauteur = 900
+
+[sortie]
+dossier = "resultats"                # un sous-dossier date y est cree a chaque lancement
+captures = true                      # images site / notre calcul / superposition
+
+[rapport]
+titre = "Comparaison avec batiment3d.ign.fr"   # titre du rapport
+pdf = true                           # produire aussi analyse_comparaison.pdf
+captures = true                      # inclure les trois captures (site, nous, superposition)
+
+[analyse]
+trame_m = 1.0                       # cote (m) des cellules pour comparer les emprises au sol
+seuil_meme_emprise = 0.9             # part recouverte a partir de laquelle deux emprises sont dites identiques
+seuil_partielle = 0.2                # en dessous : aucun equivalent geometrique

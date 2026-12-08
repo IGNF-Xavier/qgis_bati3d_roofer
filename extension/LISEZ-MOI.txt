@@ -1,0 +1,219 @@
+﻿﻿BÂTIMENTS 3D DANS QGIS - MODE D'EMPLOI
+=======================================
+
+Version expérimentale, non officielle.
+
+Vous tapez une adresse. QGIS télécharge les données IGN, construit les
+bâtiments en 3D et les affiche posés sur la photo aérienne.
+Aucune commande à taper.
+
+
+CE QU'IL FAUT
+-------------
+ [ ] Un PC sous Windows 10 ou 11, 64 bits
+ [ ] QGIS 3.44, installé avec l'installateur de https://qgis.org
+     (testé avec les versions 3.44.8 et 3.44.16)
+ [ ] Une connexion internet (data.geopf.fr, github.com et
+     cdn.jsdelivr.net)
+ [ ] Un navigateur récent (Edge, Chrome ou Firefox)
+ [ ] 1 Go de libre sur le disque (davantage pour les grandes zones)
+ [ ] Une adresse en France, dans une zone couverte par le LiDAR HD
+
+Pas besoin de Docker, ni d'installer Python.
+Testé sur un PC avec 15 Go de mémoire et 12 cœurs.
+
+
+INSTALLATION (une seule fois)
+-----------------------------
+ 1. Ouvrez QGIS.
+ 2. Menu  Extensions > Installer/Gérer les extensions.
+ 3. À gauche : « Installer depuis un ZIP ».
+ 4. Choisissez le fichier  batiments3d.zip  puis « Installer
+    l'extension ».
+ 5. Un panneau « Bâtiments 3D » apparaît à droite (et un bouton dans la
+    barre d'outils pour l'afficher ou le cacher).
+ 6. L'outil de calcul (roofer, 13 Mo) se télécharge tout seul au premier
+    calcul : il n'y a rien d'autre à installer.
+
+
+CALCULER UN QUARTIER
+--------------------
+ Dans le panneau « Bâtiments 3D » :
+ 1. Tapez une adresse. Des suggestions de la Géoplateforme apparaissent ;
+    choisissez-en une. (Elles sont meilleures quand le dernier mot est
+    complet.)
+ 2. Choisissez la zone :
+      - « Carré autour de l'adresse » : côté en mètres (500 conseillé) ;
+      - ou « Emprise visible dans la carte » : zoomez sur la zone voulue.
+ 3. Cochez ce que vous voulez : orthophoto, routes, vue 3D dans le
+    navigateur, vue 3D de QGIS (enregistrez votre projet avant).
+ 4. (Facultatif) Cochez « Paramètres avancés de roofer » pour ajouter des
+    options à celles du dépôt IGNfab (voir plus bas).
+ 5. Cliquez sur « Calculer ». QGIS reste utilisable pendant ce temps
+    (environ 2 à 3 minutes pour 500 m en ville) ; « Annuler » arrête tout.
+ 6. Les couches arrivent dans QGIS, et les vues 3D s'ouvrent.
+
+ Taille de la zone : il n'y a plus de limite à 1 km. Au-delà de 1000 m, le
+ panneau affiche une estimation de la durée et du volume (environ
+ 8 minutes et 125 Mo de LiDAR par km² en ville dense). Un garde-fou
+ bloque les zones de plus de 5000 m de côté (par exemple une carte
+ zoomée sur toute la France). Sur les grandes zones, la photo aérienne
+ est moins précise (le service limite chaque image à 5000 pixels).
+
+
+PARAMÈTRES AVANCÉS DE ROOFER
+----------------------------
+ La reconstruction est faite par roofer, avec le réglage du dépôt
+ IGNfab (github.com/ignfab/roofer-with-ignf-datasets). Cochez
+ « Paramètres avancés de roofer » dans le panneau pour le modifier :
+ - « Options » : des options de roofer, séparées par des espaces, par
+   exemple  --lod11-fallback-planes 900 . Les vôtres remplacent celles
+   de l'extension si elles se recoupent ;
+ - « Fichier de configuration » : un fichier .toml de roofer (facultatif) ;
+ - « Voir les options de roofer » : liste toutes les options et leurs
+   valeurs par défaut.
+ Refusées, car elles empêchent le calcul : les options d'aide ou de
+ version (-h, --help, -H, --help-all, -a, --attributes, -v, --version) et
+ --no-lod22 (l'extension a besoin de la géométrie LoD 2.2).
+ Une option inconnue de roofer arrête le calcul avec son message.
+ Chaque calcul garde le réglage utilisé dans  parametres_roofer.txt  :
+ version de roofer, options ajoutées et commande complète (et une copie
+ du fichier de configuration, roofer_config.toml). C'est utile pour
+ comparer avec d'autres données, ou refaire le même calcul.
+
+
+LA VUE 3D DE QGIS : TOUJOURS UN CARRÉ DE 1 KM
+----------------------------------------------
+ La vue 3D de QGIS devient lourde et peut faire fermer QGIS quand
+ beaucoup de bâtiments sont chargés. Elle est donc limitée à un carré de
+ 1 km, même si une zone plus grande est chargée :
+ - après un calcul, ou l'ouverture d'un CityJSON de plus de 1 km, la vue
+   3D prend le carré de 1 km au centre ;
+ - pour choisir un autre carré : dans le panneau, rubrique « Vue 3D de
+   QGIS », bouton « Choisir la zone 3D d'un clic sur la carte », puis
+   cliquez sur la carte 2D : le carré suit la souris, un clic fixe la
+   zone et ouvre la vue 3D ;
+ - « Retirer la limite » rend à la vue 3D toutes les couches.
+ Tant qu'une zone 3D est fixée, « Zoom sur tout » dans QGIS va sur ce
+ carré.
+
+ Dans la vue 3D : molette pour zoomer, glisser pour se déplacer, Maj +
+ glisser pour tourner. Enregistrez votre projet avant de l'ouvrir : QGIS
+ a déjà fermé de lui-même avec certaines surfaces. Les surfaces connues
+ pour provoquer cela sont retirées automatiquement.
+
+
+LA VUE 3D DANS LE NAVIGATEUR
+----------------------------
+ Glisser : tourner. Clic droit + glisser : se déplacer. Molette : zoomer.
+ Les cases en haut à gauche affichent ou cachent les bâtiments, la photo
+ et les routes. C'est le fichier  vue3d.html  du dossier de résultats :
+ un double-clic le rouvre (internet nécessaire).
+ Elle n'est pas générée pour les zones de plus de 2500 m de côté (page
+ trop lourde) : utilisez alors la vue 3D de QGIS.
+
+
+ROUVRIR UN RÉSULTAT DÉJÀ CALCULÉ
+--------------------------------
+ Dans le panneau, la rubrique « Rouvrir un résultat déjà calculé » liste
+ les dossiers de résultats (ceux du dossier de résultats du panneau ; le
+ bouton « Parcourir… » en ajoute d'autres). Choisissez un dossier, puis :
+ - « Couches QGIS (GeoPackage) » : les bâtiments, l'orthophoto, le relief
+   et les routes dans QGIS ; la vue 3D de QGIS s'ouvre si la case est
+   cochée ;
+ - « Vue 3D dans le navigateur » : ouvre vue3d.html ; elle est recréée à
+   partir du CityJSON si elle n'existe pas (anciens calculs) ;
+ - « CityJSON dans QGIS » : ouvre le fichier avec l'extension
+   « CityJSON Loader » (Extensions > Installer/Gérer les extensions >
+   chercher « CityJSON »), et retire les surfaces connues pour faire
+   fermer QGIS.
+ - « 3D Tiles dans QGIS » : convertit le CityJSON en 3D Tiles et les charge
+   avec leur rendu 3D.
+ Dans la vue 3D de QGIS, ne chargez qu'un seul des trois (GeoPackage,
+ CityJSON ou 3D Tiles) : sinon les bâtiments sont en double.
+ Le bouton « Plus… » donne « Installer / vérifier les outils » et
+ « Aide ». Ces traitements sont aussi dans la boîte à outils Processing,
+ rubrique « Bâtiments 3D » (le traitement « Ouvrir un CityJSON » y
+ accepte n'importe quel fichier CityJSON).
+
+
+3D TILES (pour d'autres logiciels, ou pour QGIS)
+------------------------------------------------
+ Trois accès : la case « Écrire aussi des 3D Tiles » avant un calcul, le
+ bouton « 3D Tiles dans QGIS » sur un résultat, ou le traitement
+ « 5. 3D Tiles » de la boîte à outils (à partir d'un CityJSON de
+ l'extension). Le résultat est un dossier tuiles3d avec tileset.json,
+ sans compression : murs gris clair, toits rouges, identifiant cleabs
+ par bâtiment.
+ Les triangles gris visibles sur la carte 2D sont normaux.
+
+
+OÙ SONT LES FICHIERS ?
+----------------------
+ Dans Documents\Batiments3D (modifiable avec « Changer le dossier »), un
+ dossier par calcul :
+
+ batiments.city.json    LE MODÈLE 3D DE LA ZONE (CityJSON 2.0, Lambert-93) :
+                        solides LoD 2.2 avec toits, murs et sols, et les
+                        attributs BD TOPO. C'est le fichier de référence.
+ controle_cityjson.txt  preuve de complétude du CityJSON (voir plus bas)
+ parametres_roofer.txt  le réglage de roofer utilisé pour ce calcul
+ vue3d.html             la vue 3D, construite directement depuis le CityJSON
+ batiments_3d.gpkg      les mêmes surfaces, pour QGIS (Lambert-93)
+ batiments_3d.geojson   GeoJSON avec altitudes (WGS84)
+ tuiles3d\             3D Tiles (si demandés)
+ ortho.tif, mnt.tif     photo aérienne et relief du sol
+ routes.gpkg            emprise des routes (si demandée)
+ Les autres fichiers servent au calcul.
+
+
+LE CITYJSON EST-IL COMPLET ?
+----------------------------
+ À chaque calcul, l'extension compare le CityJSON aux bâtiments BD TOPO
+ téléchargés pour la zone. Si un bâtiment manque ou si le fichier est
+ incohérent, le calcul s'arrête avec un message. Le résultat est écrit
+ dans controle_cityjson.txt, par exemple :
+   Bâtiments BD TOPO de la zone : 363
+   Présents dans le CityJSON : 363 (manquants : 0, en trop : 0)
+   Avec un solide 3D (LoD 2.2) : 323
+   Sans 3D (emprise seule) : 40
+
+ Règle de zone : tout bâtiment qui touche la zone demandée est inclus en
+ entier. Le CityJSON peut donc dépasser un peu du carré demandé.
+ Les bâtiments « sans 3D » sont dans le CityJSON avec leur emprise
+ seulement : le LiDAR ne permet pas de les reconstruire.
+
+
+À SAVOIR
+--------
+ - La largeur des routes vient de la BD TOPO. Quand elle n'est pas
+   renseignée, 2 m sont appliqués (champ « largeur_estimee »).
+ - Les tunnels ne sont pas dessinés.
+ - Certains secteurs de la photo aérienne sont volontairement flous ou
+   pixellisés à la source.
+
+
+EN CAS DE PROBLÈME
+------------------
+ Message parlant de « Visual C++ »
+     Installez : https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+ « Erreur réseau »
+     Vérifiez internet. Au bureau, derrière un proxy, l'extension utilise
+     le réglage proxy de Windows (et non celui de QGIS) : demandez à
+     votre informatique de le vérifier.
+
+ « Pas de LiDAR HD sur cette zone »
+     La zone n'est pas encore couverte.
+
+ Autre erreur
+     Le panneau affiche le message en rouge (⚠) dans son journal :
+     copiez-le et envoyez-le à la personne qui vous aide.
+
+
+CRÉDITS
+-------
+ Extension expérimentale, non officielle.
+ Chaîne de calcul reprise de github.com/ignfab/roofer-with-ignf-datasets
+ (licence MIT). Reconstruction : github.com/3DBAG/roofer (GPLv3).
+ Données : IGN (BD TOPO, LiDAR HD, BD ORTHO) via la Géoplateforme.

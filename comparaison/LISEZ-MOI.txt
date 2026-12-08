@@ -1,0 +1,126 @@
+﻿COMPARER BATIMENT3D.IGN.FR ET NOTRE RECONSTRUCTION
+====================================================
+
+Le script comparer_site.py compare, bâtiment par bâtiment, les données 3D du
+site batiment3d.ign.fr avec un calcul de l'extension « Bâtiments 3D ».
+
+CE QU'IL FAUT
+-------------
+ [ ] Windows, Python 3.11 ou plus (aucune bibliothèque à installer)
+ [ ] Edge ou Chrome (utilisé sans fenêtre pour décoder les maillages du site)
+ [ ] Internet : le site de tuiles (prd-ign-mut-bat3.s3.sbg.io.cloud.ovh.net)
+     et cdn.jsdelivr.net (bibliothèques three.js et proj4, chargées par le
+     navigateur)
+ [ ] Un calcul de l'extension (dossier contenant batiments.city.json)
+
+LANCER
+------
+   python comparer_site.py
+   python comparer_site.py --resultat ..\sorties\mon_calcul
+   python comparer_site.py --etapes comparer          (refait seulement le rapport)
+   python comparer_site.py --help                     (toutes les options)
+
+Une exécution prend environ 15 secondes avec les tuiles déjà téléchargées,
+environ 45 secondes en les téléchargeant (10 Mo pour 500 m de côté).
+
+TOUS LES RÉGLAGES SONT DANS parametres.toml
+-------------------------------------------
+ [notre_calcul]  resultat (dossier du calcul), zone_l93 (zone demandée,
+                 facultatif : sinon zone.json du calcul, sinon emprise du
+                 CityJSON)
+ [site]          url_tileset, dossier_tuiles, retelecharger, marge_m (rayon de
+                 recherche des tuiles), marge_zone_m, point (centre WGS84,
+                 facultatif : sinon centre de la zone)
+ [alignement]    mode_vertical : "auto" (décalage = médiane des écarts de point
+                 bas), "decalage" (valeur de decalage_m) ou "aucun"
+ [seuils]        ecarts_m, ecarts_relatifs, nombre_pires, classement_pires
+                 ("hauteur_moyenne" ou "point_haut"), tolerance_zone_m
+ [navigateur]    chemin (vide : détection d'Edge ou Chrome), delai_max_s,
+                 largeur, hauteur
+ [sortie]        dossier, captures (true ou false)
+Chaque réglage important peut aussi être donné en ligne de commande, qui
+l'emporte sur le fichier.
+
+CE QUE FAIT LE SCRIPT (étapes)
+------------------------------
+ 1. telecharger  tuiles du site autour de la zone, copiées dans tuiles_site
+                 (déjà présentes : non retéléchargées, sauf retelecharger)
+ 2. indexer      identifiant (cleabs) de chaque bâtiment des tuiles
+ 3. decoder      le navigateur sans fenêtre décode les maillages (compression
+                 meshopt, axes glTF « Y vers le haut »), les passe en
+                 Lambert-93, et mesure chaque bâtiment du site ET de notre
+                 calcul de la même façon ; il fait aussi trois captures
+ 4. comparer     jointure par cleabs, écarts, rapport
+
+RÉSULTATS (dossier resultats\<nom du calcul>)
+----------------------------------------------
+ rapport.md           le résumé à lire d'abord
+ comparaison.csv      un bâtiment par ligne (ouvrable dans un tableur ou QGIS),
+                      avec le mode de reconstruction de roofer chez nous
+ rapport.json         les mêmes chiffres, pour d'autres traitements
+ site.png, notre.png, superposition.png   (site en bleu transparent, nous en
+                      rouge)
+ site_mesures.json, notre_mesures.json    mesures brutes par bâtiment
+
+LES MESURES (identiques des deux côtés)
+---------------------------------------
+ point haut / point bas : altitudes maximale et minimale du bâtiment ;
+ surface de toit : surfaces projetées des faces du toit (chez nous : faces
+   étiquetées « toit » ; sur le site, sans étiquette : faces tournées vers le
+   haut) ;
+ volume : somme (surface projetée x (altitude moyenne de la face - point bas))
+   sur le toit ;
+ hauteur moyenne du toit : volume divisé par surface de toit, peu sensible aux
+   pointes isolées (le point haut l'est beaucoup) ;
+ murs : surface 3D des faces presque verticales.
+
+POUR LIRE LE RAPPORT
+--------------------
+ - Un écart n'est pas une erreur de l'un ou de l'autre : la version de l'outil,
+   ses réglages, le millésime du LiDAR et de la BD TOPO peuvent différer, et
+   ceux du site ne sont pas publiés.
+ - Regardez d'abord la couverture, puis le décalage vertical : un décalage de
+   plusieurs dizaines de mètres signalerait des altitudes de référence
+   différentes.
+ - Les bâtiments très éloignés sont listés avec le mode de reconstruction
+   utilisé chez nous (attribut rf_extrusion_mode) pour en chercher la cause.
+
+ENQUÊTE SUR LES ÉCARTS (enquete_ecarts.py)
+---------------------------------------------
+   python enquete_ecarts.py            (après comparer_site.py, mêmes réglages)
+ Écrit enquete.md : pour nos bâtiments absents du site (date de création de la
+ BD TOPO comparée à la plus récente vue sur le site, tuile illisible), pour les
+ bâtiments présents seulement sur le site (existent-ils dans la BD TOPO
+ actuelle ? interrogation du service WFS de la Géoplateforme) et pour les gros
+ écarts de hauteur (comparaison à la hauteur de la BD TOPO, densité de points
+ et résidu de notre reconstruction).
+
+
+RAPPORT EXPORTABLE (rapport_html.py)
+------------------------------------
+   python rapport_html.py              (après comparer_site.py et enquete_ecarts.py)
+ Écrit analyse_comparaison.html (un seul fichier : texte, histogrammes et
+ captures inclus) et analyse_comparaison.pdf (à joindre dans Teams). Le PDF
+ est produit par Edge ou Chrome ; s'il échoue, ouvrez la page HTML et
+ imprimez-la en PDF. Réglages dans la rubrique [rapport] de parametres.toml.
+
+
+LIMITES CONNUES
+---------------
+ - Testé sur la zone de Saint-Mandé (500 m). Le script n'a aucune valeur
+   propre à cette zone.
+ - Quelques tuiles du site répondent « interdit » (HTTP 403) : leurs bâtiments
+   ne sont pas comparés. Le rapport donne leur nombre.
+ - Un même bâtiment peut figurer dans plusieurs tuiles du site : la version
+   la plus détaillée est gardée.
+ - Les mesures sont faites en Lambert-93 ; les surfaces des deux côtés
+   subissent donc la même (faible) déformation.
+ - Pour les calculs faits avant l'extension 0.4.1 il n'y a pas de zone.json :
+   créez-en un (voir plus bas) ou renseignez zone_l93, sinon la zone est
+   l'emprise du CityJSON, qui dépasse un peu de la zone demandée.
+
+ZONE.JSON D'UN ANCIEN CALCUL
+----------------------------
+ Fichier texte dans le dossier du calcul :
+   {"bbox_l93": [xmin, ymin, xmax, ymax]}
+ (coordonnées Lambert-93 de la zone demandée).

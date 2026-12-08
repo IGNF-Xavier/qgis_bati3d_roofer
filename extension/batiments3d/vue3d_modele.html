@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bâtiments 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfdde8;
+               font: 14px system-ui, sans-serif; }
+  #panneau { position: fixed; top: 12px; left: 12px; background: #ffffffe6; color: #1c1c1c;
+             padding: 10px 14px; border-radius: 8px; }
+  #panneau label { display: block; margin-top: 4px; }
+  #aide { margin-top: 8px; color: #555; font-size: 12px; }
+  #credit { position: fixed; right: 8px; bottom: 6px; font-size: 11px; color: #222;
+            background: #ffffffb0; padding: 2px 6px; border-radius: 4px; }
+</style>
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="panneau">
+  <strong id="titre">Chargement…</strong>
+  <div id="stats" style="color:#555;font-size:12px"></div>
+  <label><input type="checkbox" id="c-bati" checked> Bâtiments</label>
+  <label id="l-ortho"><input type="checkbox" id="c-ortho" checked> Orthophoto</label>
+  <label id="l-routes"><input type="checkbox" id="c-routes" checked> Routes</label>
+  <div id="aide">Glisser : tourner · Clic droit : déplacer · Molette : zoomer</div>
+</div>
+<div id="credit">Données © IGN</div>
+<script id="donnees" type="application/json">__DONNEES__</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const $ = id => document.getElementById(id);
+$("titre").textContent = D.titre.replace(/_\d{8}-\d{6}$/, "").replaceAll("-", " ");
+$("stats").textContent = D.stats;
+if (!D.ortho) $("l-ortho").hidden = true;
+if (!D.routes.length) $("l-routes").hidden = true;
+
+const rendu = new THREE.WebGLRenderer({ antialias: true });
+rendu.setPixelRatio(devicePixelRatio);
+rendu.setSize(innerWidth, innerHeight);
+document.body.appendChild(rendu.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#cfdde8");
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 20000);
+camera.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666058, 1.9));
+const soleil = new THREE.DirectionalLight(0xffffff, 1.4);
+soleil.position.set(400, -700, 900);
+scene.add(soleil);
+
+// --- batiments : chaque polygone 3D est triangule dans son plan dominant ---
+function batiments(genre, couleur) {
+  const positions = [];
+  for (const [g, anneaux] of D.surfaces) {
+    if (g !== genre) continue;
+    const ouverts = anneaux.map(a => a.slice(0, -1));
+    const n = [0, 0, 0];
+    anneaux[0].forEach((p, i, a) => {
+      const q = a[(i + 1) % a.length];
+      n[0] += (p[1] - q[1]) * (p[2] + q[2]);
+      n[1] += (p[2] - q[2]) * (p[0] + q[0]);
+      n[2] += (p[0] - q[0]) * (p[1] + q[1]);
+    });
+    const axe = [0, 1, 2].reduce((m, i) => Math.abs(n[i]) > Math.abs(n[m]) ? i : m, 0);
+    const [u, v] = [0, 1, 2].filter(i => i !== axe);
+    const plans = ouverts.map(a => a.map(p => new THREE.Vector2(p[u], p[v])));
+    const tous = ouverts.flat();
+    for (const t of THREE.ShapeUtils.triangulateShape(plans[0], plans.slice(1))) {
+      for (const i of t) positions.push(...tous[i]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
+    { color: couleur, side: THREE.DoubleSide, flatShading: true }));
+}
+const bati = new THREE.Group();
+bati.add(batiments(1, "#c8553d"), batiments(0, "#e4dfd2"));
+scene.add(bati);
+
+// --- sol : relief drape avec une image composee (ortho + routes) ---
+let taille = 500;
+const R = D.relief;
+if (R) {
+  const [xmin, ymin, xmax, ymax] = R.emprise;
+  taille = Math.max(xmax - xmin, ymax - ymin);
+  const dx = (xmax - xmin) / R.colonnes, dy = (ymax - ymin) / R.rangs;
+  const geo = new THREE.PlaneGeometry(xmax - xmin - dx, ymax - ymin - dy,
+                                      R.colonnes - 1, R.rangs - 1);
+  geo.translate((xmin + xmax) / 2, (ymin + ymax) / 2, 0);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setZ(i, R.z[i]);
+    uv.setXY(i, (pos.getX(i) - xmin) / (xmax - xmin), (pos.getY(i) - ymin) / (ymax - ymin));
+  }
+  geo.computeVertexNormals();
+
+  const cote = Math.min(4096, rendu.capabilities.maxTextureSize);
+  const toile = document.createElement("canvas");
+  toile.width = cote;
+  toile.height = Math.round(cote * (ymax - ymin) / (xmax - xmin));
+  const ctx = toile.getContext("2d");
+  const texture = new THREE.CanvasTexture(toile);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = rendu.capabilities.getMaxAnisotropy();
+  let photo = null;
+  function peindre() {
+    ctx.fillStyle = "#b9b6ac";
+    ctx.fillRect(0, 0, toile.width, toile.height);
+    if (photo && $("c-ortho").checked) ctx.drawImage(photo, 0, 0, toile.width, toile.height);
+    if ($("c-routes").checked) {
+      ctx.fillStyle = "rgba(255, 205, 60, 0.55)";
+      for (const polygone of D.routes) {
+        ctx.beginPath();
+        for (const anneau of polygone) {
+          anneau.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](
+            (x - xmin) / (xmax - xmin) * toile.width,
+            (ymax - y) / (ymax - ymin) * toile.height));
+          ctx.closePath();
+        }
+        ctx.fill("evenodd");
+      }
+    }
+    texture.needsUpdate = true;
+  }
+  if (D.ortho) {
+    const img = new Image();
+    img.onload = () => { photo = img; peindre(); };
+    img.src = D.ortho;
+  }
+  peindre();
+  $("c-ortho").onchange = $("c-routes").onchange = peindre;
+  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture })));
+}
+$("c-bati").onchange = e => { bati.visible = e.target.checked; };
+
+camera.position.set(-0.35 * taille, -0.85 * taille, 0.65 * taille);
+const controles = new OrbitControls(camera, rendu.domElement);
+controles.target.set(0, 0, 20);
+controles.maxPolarAngle = Math.PI * 0.49;
+controles.update();
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  rendu.setSize(innerWidth, innerHeight);
+});
+rendu.setAnimationLoop(() => rendu.render(scene, camera));
+</script>
+</body>
+</html>

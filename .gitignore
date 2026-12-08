@@ -1,0 +1,15 @@
+# tout ignorer, puis ne suivre que le code et la documentation
+/*
+!/.gitignore
+!/README.md
+!/NOTES_DE_VERSION.md
+!/batiments3d.zip
+!/docs/
+!/extension/
+!/scripts/
+!/comparaison/
+/comparaison/*/
+__pycache__/
+*.pyc
+*.log
+roofer.log.json

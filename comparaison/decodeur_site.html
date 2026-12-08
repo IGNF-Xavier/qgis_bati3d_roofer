@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Decodeur de tuiles</title>
+<style>html,body{margin:0;background:#dfe6ec}canvas{display:block}</style>
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
+</head>
+<body>
+<script type="module">
+// Decode les tuiles 3D du site (glTF + meshopt) et mesure chaque batiment ; mesure de la
+// meme facon notre calcul ; envoie les resultats au petit serveur local de comparer_site.py.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+const envoyer = (nom, corps, type = "application/json") =>
+  fetch("/depot/" + nom, { method: "POST", headers: { "Content-Type": type }, body: corps });
+const journal = (texte) => envoyer("journal.txt", texte, "text/plain");
+
+async function principal() {
+  const P = await (await fetch("/parametres_page.json")).json();
+  proj4.defs("L93", P.proj_l93);
+  proj4.defs("ECEF", "+proj=geocent +ellps=GRS80 +units=m +no_defs");
+  const versL93 = proj4("ECEF", "L93");
+
+  // --- mesures par batiment, identiques pour le site et pour nous ----------------------
+  // Un batiment = des triangles (x, y, z en Lambert-93). Toit = le jeu de faces regardant
+  // vers le haut ou vers le bas qui est le plus haut ; volume = somme(surface projetee x
+  // (z moyen - point bas)) sur le toit ; murs = surface 3D des faces presque verticales.
+  class Mesure {
+    constructor() {
+      this.n = 0; this.zmin = Infinity; this.zmax = -Infinity;
+      this.hautA = 0; this.hautS = 0; this.basA = 0; this.basS = 0; this.murs = 0;
+      this.xmin = Infinity; this.xmax = -Infinity; this.ymin = Infinity; this.ymax = -Infinity;
+    }
+    sommet(x, y, z) {
+      if (z < this.zmin) this.zmin = z;
+      if (z > this.zmax) this.zmax = z;
+      if (x < this.xmin) this.xmin = x; if (x > this.xmax) this.xmax = x;
+      if (y < this.ymin) this.ymin = y; if (y > this.ymax) this.ymax = y;
+    }
+    triangle(ax, ay, az, bx, by, bz, cx, cy, cz) {
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const long = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (long < 1e-9) return;
+      this.n++;
+      const axy = Math.abs(nz) / 2, zm = (az + bz + cz) / 3, c = nz / long;
+      if (c > 0.2) { this.hautA += axy; this.hautS += axy * zm; }
+      else if (c < -0.2) { this.basA += axy; this.basS += axy * zm; }
+      else this.murs += long / 2;
+    }
+    // notre calcul : le type de face est connu (CityJSON), on ne le devine pas par l'orientation
+    // (dans la sortie de roofer, les faces « sol » sont orientees vers le haut)
+    triangleGenre(genre, ax, ay, az, bx, by, bz, cx, cy, cz) {
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const long = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (long < 1e-9) return;
+      this.n++;
+      if (genre === "RoofSurface") { const axy = Math.abs(nz) / 2; this.hautA += axy; this.hautS += axy * (az + bz + cz) / 3; }
+      else if (genre === "WallSurface") this.murs += long / 2;
+    }
+    bilan(cleabs) {
+      let A = this.hautA, S = this.hautS;
+      if (this.basA > 0 && (this.hautA === 0 || this.basS / this.basA > this.hautS / this.hautA)) {
+        A = this.basA; S = this.basS;   // orientation inversee : le toit est l'autre jeu
+      }
+      return { cleabs, triangles: this.n, zmin: this.zmin, zmax: this.zmax, toit_m2: A,
+               volume_m3: S - this.zmin * A, murs_m2: this.murs,
+               cx: (this.xmin + this.xmax) / 2, cy: (this.ymin + this.ymax) / 2,
+               etendue: Math.max(this.xmax - this.xmin, this.ymax - this.ymin) };
+    }
+  }
+  const mesures = (table) => Array.from(table, ([k, m]) => m.bilan(k));
+
+  // --- 1. le site : decodage des tuiles ----------------------------------------------
+  // Les tuiles 3D sont des glTF « Y vers le haut » : la matrice du noeud donne (X, Z, -Y) ;
+  // le repere terrestre (ECEF) est donc (x, -z, y). Altitude obtenue : ellipsoidale.
+  const chargeur = new GLTFLoader();
+  chargeur.setMeshoptDecoder(MeshoptDecoder);
+  const decodees = [];
+  let sansIdentifiant = 0;
+  for (const t of P.tuiles) {
+    const tampon = await (await fetch(t.url)).arrayBuffer();
+    const gltf = await chargeur.parseAsync(tampon, "");
+    gltf.scene.updateMatrixWorld(true);
+    const locales = new Map();      // fid -> Mesure pour cette tuile
+    const morceaux = [];
+    gltf.scene.traverse((objet) => {
+      if (!objet.isMesh) return;
+      const g = objet.geometry, pos = g.attributes.position, fid = g.attributes._feature_id_0;
+      const n = pos.count, X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n);
+      const F = new Uint32Array(n);
+      const v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(objet.matrixWorld);
+        const r = versL93.forward([v.x, -v.z, v.y]);
+        X[i] = r[0]; Y[i] = r[1]; Z[i] = r[2];
+        F[i] = fid ? fid.getX(i) : 0;
+      }
+      const idx = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
+      if (!fid) sansIdentifiant += idx.length / 3;
+      for (let i = 0; i < idx.length; i += 3) {
+        const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+        const f = F[a];
+        let m = locales.get(f);
+        if (!m) { m = new Mesure(); locales.set(f, m); }
+        m.sommet(X[a], Y[a], Z[a]); m.sommet(X[b], Y[b], Z[b]); m.sommet(X[c], Y[c], Z[c]);
+        m.triangle(X[a], Y[a], Z[a], X[b], Y[b], Z[b], X[c], Y[c], Z[c]);
+      }
+      morceaux.push({ X, Y, Z, F, idx });
+    });
+    decodees.push({ t, locales, morceaux });
+    await journal("tuile " + t.chemin + " : " + locales.size + " batiments");
+  }
+  // On ne garde que la zone (plus une marge) ; en cas de doublon entre tuiles, la version
+  // la plus detaillee (le plus de triangles).
+  const [zx0, zy0, zx1, zy1] = P.zone_l93, M = P.marge_zone_m;
+  const dansZone = (b) => b.cx >= zx0 - M && b.cx <= zx1 + M && b.cy >= zy0 - M && b.cy <= zy1 + M;
+  const gagnants = new Map(), nombreTuiles = new Map(), lus = { total: 0, hors_zone: 0 };
+  decodees.forEach((d, k) => {
+    for (const [fid, m] of d.locales) {
+      const cle = (P.cleabs_par_tuile[d.t.chemin] || [])[fid];
+      lus.total++;
+      if (!cle) continue;
+      const b = m.bilan(cle);
+      if (!dansZone(b)) { lus.hors_zone++; continue; }
+      nombreTuiles.set(cle, (nombreTuiles.get(cle) || 0) + 1);
+      const g = gagnants.get(cle);
+      if (!g || b.triangles > g.b.triangles) gagnants.set(cle, { k, fid, b });
+    }
+  });
+  const mesuresSite = Array.from(gagnants.values(), (g) => g.b);
+  const geometrieSite = [];
+  if (P.captures) {
+    const gardes = decodees.map(() => new Set());
+    for (const g of gagnants.values()) gardes[g.k].add(g.fid);
+    decodees.forEach((d, k) => {
+      for (const { X, Y, Z, F, idx } of d.morceaux) {
+        const sel = [];
+        for (let i = 0; i < idx.length; i += 3) if (gardes[k].has(F[idx[i]])) sel.push(idx[i], idx[i + 1], idx[i + 2]);
+        if (sel.length) geometrieSite.push({ X, Y, Z, idx: Uint32Array.from(sel) });
+      }
+    });
+  }
+  await envoyer("site_mesures.json", JSON.stringify({
+    batiments: mesuresSite, doublons: Array.from(nombreTuiles).filter(([, n]) => n > 1),
+    sans_identifiant: sansIdentifiant, entites_lues: lus.total, hors_zone: lus.hors_zone }));
+  const site = new Map(mesuresSite.map((b) => [b.cleabs, b]));
+
+  // --- emprises : projection au sol de tous les triangles, sur une trame de cellules ------------
+  // (independante des identifiants : sert a savoir si une emprise existe des deux cotes)
+  const pas = P.trame_m || 1, ox = zx0 - M, oy = zy0 - M;
+  const W = Math.ceil((zx1 - zx0 + 2 * M) / pas), Hh = Math.ceil((zy1 - zy0 + 2 * M) / pas);
+  function rasteriser(ensemble, ax, ay, bx, by, cx, cy) {
+    const aire = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(aire) < 1e-9) return;
+    const i0 = Math.max(Math.floor((Math.min(ax, bx, cx) - ox) / pas), 0), i1 = Math.min(Math.floor((Math.max(ax, bx, cx) - ox) / pas), W - 1);
+    const j0 = Math.max(Math.floor((Math.min(ay, by, cy) - oy) / pas), 0), j1 = Math.min(Math.floor((Math.max(ay, by, cy) - oy) / pas), Hh - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = ox + (i + 0.5) * pas, py = oy + (j + 0.5) * pas;
+      const w1 = ((px - ax) * (cy - ay) - (py - ay) * (cx - ax)) / aire;
+      const w2 = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / aire;
+      if (w1 >= -1e-9 && w2 >= -1e-9 && 1 - w1 - w2 >= -1e-9) ensemble.add(j * W + i);
+    }
+  }
+  const trameSite = new Map(), trameNous = new Map();
+  decodees.forEach((d, k) => {
+    const cleDeFid = new Map();
+    for (const [cle, g] of gagnants) if (g.k === k) cleDeFid.set(g.fid, cle);
+    if (!cleDeFid.size) return;
+    for (const { X, Y, F, idx } of d.morceaux) for (let i = 0; i < idx.length; i += 3) {
+      const cle = cleDeFid.get(F[idx[i]]);
+      if (!cle) continue;
+      let e = trameSite.get(cle);
+      if (!e) { e = new Set(); trameSite.set(cle, e); }
+      const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+      rasteriser(e, X[a], Y[a], X[b], Y[b], X[c], Y[c]);
+    }
+  });
+
+  // --- 2. notre calcul : memes mesures sur nos surfaces ---------------------------
+  const notres = await (await fetch("/notre_surfaces.json")).json();
+  const nous = new Map();
+  const polygonesNotres = [];
+  for (const sf of notres.surfaces) {
+    let m = nous.get(sf.cleabs);
+    if (!m) { m = new Mesure(); nous.set(sf.cleabs, m); }
+    const anneaux = sf.anneaux;
+    for (const a of anneaux) for (const p of a) m.sommet(p[0], p[1], p[2]);
+    // triangulation dans le plan dominant, comme dans la vue du navigateur
+    const ouverts = anneaux.map((a) => a.slice(0, -1));
+    const nrm = [0, 0, 0];
+    anneaux[0].forEach((p, i, a) => {
+      const q = a[(i + 1) % a.length];
+      nrm[0] += (p[1] - q[1]) * (p[2] + q[2]); nrm[1] += (p[2] - q[2]) * (p[0] + q[0]);
+      nrm[2] += (p[0] - q[0]) * (p[1] + q[1]);
+    });
+    const axe = [0, 1, 2].reduce((k, i) => Math.abs(nrm[i]) > Math.abs(nrm[k]) ? i : k, 0);
+    const [u, w] = [0, 1, 2].filter((i) => i !== axe);
+    const plans = ouverts.map((a) => a.map((p) => new THREE.Vector2(p[u], p[w])));
+    const tous = ouverts.flat();
+    for (const t of THREE.ShapeUtils.triangulateShape(plans[0], plans.slice(1))) {
+      const [A, B, C] = t.map((i) => tous[i]);
+      m.triangleGenre(sf.genre, A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]);
+      let e = trameNous.get(sf.cleabs);
+      if (!e) { e = new Set(); trameNous.set(sf.cleabs, e); }
+      rasteriser(e, A[0], A[1], B[0], B[1], C[0], C[1]);
+      if (P.captures) polygonesNotres.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]);
+    }
+  }
+  const mesuresNous = mesures(nous);
+  await envoyer("notre_mesures.json", JSON.stringify({ batiments: mesuresNous }));
+  const exporter = (table) => Object.fromEntries(Array.from(table, ([k, e]) => [k, Array.from(e).sort((p, q) => p - q)]));
+  const entete = { origine: [ox, oy], pas, largeur: W, hauteur: Hh };
+  await envoyer("site_trame.json", JSON.stringify({ ...entete, batiments: exporter(trameSite) }));
+  await envoyer("notre_trame.json", JSON.stringify({ ...entete, batiments: exporter(trameNous) }));
+
+  // --- 3. captures : site, nous, superposition (decalage vertical median) ----------------
+  if (P.captures) {
+    const communs = mesuresSite.filter((b) => nous.has(b.cleabs));
+    const ecarts = communs.map((b) => b.zmin - nous.get(b.cleabs).zmin).sort((p, q) => p - q);
+    let decalage = 0;
+    if (P.mode_vertical === "auto" && ecarts.length) decalage = ecarts[Math.floor(ecarts.length / 2)];
+    if (P.mode_vertical === "decalage") decalage = P.decalage_m;
+    const cx = P.centre_l93[0], cy = P.centre_l93[1], cz = (mesuresSite.length ? mesuresSite[0].zmin : 0);
+    const rendu = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    rendu.setSize(P.largeur, P.hauteur);
+    document.body.appendChild(rendu.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#dfe6ec");
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x666058, 1.9));
+    const soleil = new THREE.DirectionalLight(0xffffff, 1.2); soleil.position.set(300, -600, 900); scene.add(soleil);
+    const camera = new THREE.PerspectiveCamera(40, P.largeur / P.hauteur, 1, 20000);
+    camera.up.set(0, 0, 1);
+    const d = P.distance_camera;
+    camera.position.set(-0.45 * d, -0.9 * d, 0.7 * d); camera.lookAt(0, 0, 0);
+
+    const maillageSite = new THREE.Group();
+    for (const gs of geometrieSite) {
+      const pos = new Float32Array(gs.X.length * 3);
+      for (let i = 0; i < gs.X.length; i++) { pos[3 * i] = gs.X[i] - cx; pos[3 * i + 1] = gs.Y[i] - cy; pos[3 * i + 2] = gs.Z[i] - cz - decalage; }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setIndex(new THREE.BufferAttribute(gs.idx, 1));
+      geo.computeVertexNormals();
+      maillageSite.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x8a8f98, side: THREE.DoubleSide, flatShading: true })));
+    }
+    const pos2 = new Float32Array(polygonesNotres.length);
+    for (let i = 0; i < pos2.length; i += 3) { pos2[i] = polygonesNotres[i] - cx; pos2[i + 1] = polygonesNotres[i + 1] - cy; pos2[i + 2] = polygonesNotres[i + 2] - cz; }
+    const geo2 = new THREE.BufferGeometry();
+    geo2.setAttribute("position", new THREE.BufferAttribute(pos2, 3));
+    geo2.computeVertexNormals();
+    const maillageNotre = new THREE.Mesh(geo2, new THREE.MeshLambertMaterial({ color: 0xc8553d, side: THREE.DoubleSide, flatShading: true }));
+
+    const photographier = async (nom) => {
+      rendu.render(scene, camera);
+      const blob = await new Promise((ok) => rendu.domElement.toBlob(ok, "image/png"));
+      await envoyer(nom, blob, "image/png");
+    };
+    scene.add(maillageSite);
+    await photographier("site.png");
+    scene.remove(maillageSite); scene.add(maillageNotre);
+    await photographier("notre.png");
+    maillageSite.children.forEach((m) => { m.material = new THREE.MeshLambertMaterial({ color: 0x4a6fa5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, flatShading: true }); });
+    scene.add(maillageSite);
+    await photographier("superposition.png");
+    await envoyer("decalage_vertical.json", JSON.stringify({ decalage_m: decalage, mode: P.mode_vertical, communs: communs.length }));
+  }
+  await envoyer("fini", "ok", "text/plain");
+}
+
+principal().catch(async (e) => { await envoyer("erreur.txt", String(e && e.stack || e), "text/plain"); await envoyer("fini", "erreur", "text/plain"); });
+</script>
+</body>
+</html>
