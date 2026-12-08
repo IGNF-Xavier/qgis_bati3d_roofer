@@ -12,6 +12,11 @@ et sans Docker.
 
 *3D Tiles produits par l'extension, affichés dans la vue 3D de QGIS (Saint-Mandé).*
 
+## Documentation
+
+**[Documentation complète](docs/DOCUMENTATION.md)** : installation, calcul, formats, 3D Tiles,
+traitements Processing, paramètres et dépannage.
+
 ## Installation
 
 Testé sous Windows 11 avec QGIS 3.44.8 et 3.44.16.
@@ -20,8 +25,7 @@ Testé sous Windows 11 avec QGIS 3.44.8 et 3.44.16.
 2. Dans QGIS : Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
 3. Après une mise à jour, redémarrer QGIS.
 
-roofer est téléchargé au premier calcul. Mode d'emploi détaillé :
-[extension/LISEZ-MOI.txt](extension/LISEZ-MOI.txt).
+roofer est téléchargé au premier calcul.
 
 ## Utilisation
 

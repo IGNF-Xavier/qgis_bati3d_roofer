@@ -1,0 +1,202 @@
+# Documentation — Bâtiments 3D (roofer)
+
+> Version expérimentale, non officielle.
+
+- [1. Principe](#1-principe)
+- [2. Prérequis](#2-prérequis)
+- [3. Installation](#3-installation)
+- [4. Calculer une zone](#4-calculer-une-zone)
+- [5. Voir les résultats](#5-voir-les-résultats)
+- [6. Fichiers produits](#6-fichiers-produits)
+- [7. 3D Tiles](#7-3d-tiles)
+- [8. Traitements Processing](#8-traitements-processing)
+- [9. Paramètres avancés de roofer](#9-paramètres-avancés-de-roofer)
+- [10. Scripts de comparaison](#10-scripts-de-comparaison)
+- [11. En cas de problème](#11-en-cas-de-problème)
+
+## 1. Principe
+
+![Bâtiments en 3D dans QGIS](vue3d_qgis.png)
+
+| Étape | Outil | Donnée |
+|---|---|---|
+| Emprises des bâtiments | service WFS de la Géoplateforme | BD TOPO |
+| Nuage de points | PDAL (fourni avec QGIS) | LiDAR HD (COPC) |
+| Reconstruction des toits et des murs | roofer 1.0.0 | emprises et points |
+| Affichage | QGIS et navigateur | CityJSON, GeoPackage, 3D Tiles |
+
+Le calcul se fait sur votre poste. La Géoplateforme fournit les données d'entrée.
+
+Les sources de chaque réglage sont listées dans le
+[README](../README.md#paramétrage-et-sources).
+
+## 2. Prérequis
+
+- Windows 11, 64 bits.
+- QGIS 3.44 installé avec l'installateur de <https://qgis.org> (testé : 3.44.8 et 3.44.16).
+- Accès à `data.geopf.fr`, `github.com` et `cdn.jsdelivr.net`.
+- Un navigateur récent.
+- 1 Go libre, davantage pour les grandes zones.
+- Une zone couverte par le LiDAR HD.
+
+Ni Docker ni installation de Python.
+
+## 3. Installation
+
+1. Télécharger `batiments3d.zip` depuis la
+   [page des versions](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases).
+2. QGIS : **Extensions > Installer/Gérer les extensions > Installer depuis un ZIP**.
+3. Le panneau « Bâtiments 3D » apparaît à droite ; un bouton de la barre d'outils l'affiche ou
+   le masque.
+4. roofer (13 Mo) est téléchargé au premier calcul.
+
+Après une mise à jour, redémarrer QGIS.
+
+## 4. Calculer une zone
+
+1. **Adresse** : saisir et choisir une suggestion.
+2. **Zone** : « Carré autour de l'adresse » (500 m conseillés) ou « Emprise visible dans la
+   carte ».
+3. **Options** : orthophoto, routes, 3D Tiles, ouverture des vues 3D.
+4. **Calculer**. QGIS reste utilisable ; « Annuler » arrête le calcul.
+
+| Zone | Ordre de grandeur |
+|---|---|
+| 500 m en ville | 2 à 3 minutes |
+| 4,2 × 3,2 km | environ 45 minutes |
+| 4,8 × 3,8 km | environ 2 heures |
+
+Les durées dépendent surtout du téléchargement du LiDAR et du nombre de bâtiments.
+La limite est de 5000 m de côté.
+
+**Règle de zone** : tout bâtiment qui touche la zone est inclus en entier.
+
+## 5. Voir les résultats
+
+Rubrique « Rouvrir un résultat déjà calculé » : choisir un dossier, puis un bouton.
+
+| Bouton | Effet |
+|---|---|
+| Couches QGIS (GeoPackage) | bâtiments, orthophoto, relief et routes |
+| Vue 3D dans le navigateur | ouvre `vue3d.html` (zones jusqu'à 2500 m de côté) |
+| CityJSON dans QGIS | ouvre le modèle avec l'extension « CityJSON Loader » |
+| 3D Tiles dans QGIS | convertit le CityJSON et charge les tuiles |
+
+Dans la vue 3D de QGIS, ne charger qu'une seule de ces représentations à la fois, sinon les
+bâtiments sont en double. Enregistrer le projet avant d'ouvrir une vue 3D.
+
+**Zone 3D** : pour le GeoPackage et le CityJSON, la vue 3D est limitée à un carré de 1 km.
+« Choisir la zone 3D d'un clic sur la carte » déplace ce carré ; « Retirer la limite » le
+supprime.
+
+**Navigateur** : glisser pour tourner, clic droit pour se déplacer, molette pour zoomer.
+
+## 6. Fichiers produits
+
+Un dossier par calcul, par défaut dans `Documents\Batiments3D`.
+
+| Fichier | Contenu |
+|---|---|
+| `batiments.city.json` | **modèle de référence** : CityJSON 2.0, Lambert-93, solides LoD 2.2, attributs BD TOPO |
+| `batiments_3d.gpkg` | les mêmes surfaces pour QGIS |
+| `batiments_3d.geojson` | surfaces avec altitudes, WGS84 |
+| `tuiles3d\tileset.json` | 3D Tiles (si demandés) |
+| `vue3d.html` | vue 3D pour le navigateur |
+| `ortho.tif`, `mnt.tif`, `routes.gpkg` | fonds |
+| `controle_cityjson.txt` | contrôle de complétude |
+| `parametres_roofer.txt` | version, options et commande utilisées |
+| `zone.json` | zone demandée |
+
+**Quel format choisir ?**
+
+- **CityJSON** : le modèle complet, avec solides et types de surfaces.
+- **GeoPackage** : le plus simple à manipuler dans QGIS.
+- **GeoJSON** : échange avec des outils web ; il porte des surfaces avec altitudes, pas des solides.
+- **3D Tiles** : diffusion et visualisation 3D.
+
+**Complétude** : le CityJSON est comparé aux bâtiments BD TOPO téléchargés. Les bâtiments que le
+LiDAR ne permet pas de reconstruire y figurent avec leur seule emprise.
+
+## 7. 3D Tiles
+
+Format de diffusion 3D : un index `tileset.json` et des tuiles glTF.
+
+- 3D Tiles 1.1, glTF 2.0 sans compression.
+- Murs gris clair, toits rouges.
+- Identifiant `cleabs` de chaque bâtiment écrit dans les tuiles.
+- Altitudes des données sources (IGN69).
+
+Trois accès : la case « Écrire aussi des 3D Tiles » avant un calcul, le bouton « 3D Tiles dans
+QGIS », ou le traitement `batiments3d:tuiles3d`. Le chargement par l'extension ajoute à la couche
+son rendu 3D ; un projet en degrés passe en Lambert-93. Les triangles gris sur la carte 2D sont
+normaux.
+
+## 8. Traitements Processing
+
+Boîte à outils, rubrique « Bâtiments 3D ».
+
+### `batiments3d:calculer`
+
+| Paramètre | Rôle | Défaut |
+|---|---|---|
+| `ADRESSE` | adresse ou lieu | vide |
+| `COTE` | côté du carré (m), 100 à 5000 | 500 |
+| `EMPRISE` | emprise, si l'adresse est vide | — |
+| `DOSSIER` | dossier des résultats | `Documents\Batiments3D` |
+| `ORTHO` | orthophoto au sol | oui |
+| `ROUTES` | emprise des routes | non |
+| `TUILES` | écrire aussi des 3D Tiles | non |
+| `VUE3D` | ouvrir la vue navigateur | oui |
+| `VUE3D_QGIS` | ouvrir la vue 3D de QGIS | oui |
+| `ROOFER_OPTIONS`, `ROOFER_CONFIG` | réglages avancés | vides |
+
+Sorties : `CITYJSON`, `GPKG`, `GEOJSON`.
+
+### Autres traitements
+
+| Identifiant | Paramètres |
+|---|---|
+| `batiments3d:installer` | aucun |
+| `batiments3d:afficher` | `GPKG`, `VUE3D_QGIS` |
+| `batiments3d:ouvrir_cityjson` | `CITYJSON`, `FOND`, `VUE3D_QGIS` |
+| `batiments3d:tuiles3d` | `CITYJSON`, `SORTIE`, `DECALAGE_Z`, `CHARGER`, `VUE3D_QGIS` |
+
+Exemple dans la console Python de QGIS :
+
+```python
+processing.run("batiments3d:tuiles3d",
+               {"CITYJSON": r"C:\chemin\batiments.city.json", "CHARGER": True})
+```
+
+## 9. Paramètres avancés de roofer
+
+Cocher « Paramètres avancés de roofer » :
+
+- **Options** : options de roofer séparées par des espaces, par exemple
+  `--lod11-fallback-planes 900`. Elles remplacent celles de l'extension en cas de recoupement.
+- **Fichier de configuration** : un fichier `.toml` de roofer.
+- **Voir les options de roofer** : liste complète et valeurs par défaut.
+
+Les options d'aide ou de version et `--no-lod22` sont refusées. Chaque calcul garde son réglage
+dans `parametres_roofer.txt`.
+
+## 10. Scripts de comparaison
+
+Dans le dossier [`comparaison`](../comparaison) :
+
+- comparaison avec batiment3d.ign.fr, réglages dans `parametres.toml`
+  ([notice](../comparaison/LISEZ-MOI.txt)) ;
+- `comparer_cityjson.py` : comparaison de deux CityJSON, bâtiment par bâtiment.
+
+## 11. En cas de problème
+
+| Message ou symptôme | Que faire |
+|---|---|
+| « Visual C++ » | installer <https://aka.ms/vs/17/release/vc_redist.x64.exe> |
+| « Erreur réseau » | vérifier la connexion et le proxy de Windows |
+| « Pas de LiDAR HD sur cette zone » | la zone n'est pas couverte |
+| Extension signalée « corrompue » | réinstaller la dernière version et redémarrer QGIS |
+| Bâtiments en double en 3D | ne garder qu'une représentation chargée |
+
+Pour signaler un problème : [tickets du dépôt](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/issues),
+avec le message affiché dans le journal du panneau.
