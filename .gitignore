@@ -9,6 +9,7 @@
 !/extension/
 !/scripts/
 !/comparaison/
+!/site/
 /comparaison/*/
 __pycache__/
 *.pyc

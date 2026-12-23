@@ -12,7 +12,9 @@ et sans Docker.
 
 *3D Tiles produits par l'extension, affichés dans la vue 3D de QGIS (Saint-Mandé).*
 
-## Documentation
+**Site** : <https://ignf-xavier.github.io/qgis_bati3d_roofer/> (tutoriel, documentation, captures).
+
+
 
 **[Documentation complète](docs/DOCUMENTATION.md)** : installation, calcul, formats, 3D Tiles,
 traitements Processing, paramètres et dépannage.
