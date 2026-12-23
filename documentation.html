@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation — Bâtiments 3D (roofer)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="marque" href="index.html">Bâtiments 3D <span>expérimental</span></a>
+<nav><a href="index.html">Accueil</a><a href="tutoriel.html">Tutoriel</a><a href="documentation.html" aria-current="page">Documentation</a><a href="captures.html">Captures</a><a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer">GitHub</a></nav>
+</header>
+<div class="cadre avec-sommaire">
+<aside><p>Sur cette page</p><a href="#1-principe">1. Principe</a><a href="#2-prérequis">2. Prérequis</a><a href="#3-installation">3. Installation</a><a href="#4-calculer-une-zone">4. Calculer une zone</a><a href="#5-voir-les-résultats">5. Voir les résultats</a><a href="#6-fichiers-produits">6. Fichiers produits</a><a href="#7-3d-tiles">7. 3D Tiles</a><a href="#8-traitements-processing">8. Traitements Processing</a><a href="#9-paramètres-avancés-de-roofer">9. Paramètres avancés de roofer</a><a href="#10-scripts-de-comparaison">10. Scripts de comparaison</a><a href="#11-en-cas-de-problème">11. En cas de problème</a></aside>
+<main>
+<h1 id="documentation--bâtiments-3d-roofer">Documentation — Bâtiments 3D (roofer)</h1>
+<blockquote>Version expérimentale, non officielle.</blockquote>
+<h2 id="1-principe">1. Principe</h2>
+<figure><a class="zoom" href="img/vue3d_qgis.png"><img src="img/vue3d_qgis.png" alt="Bâtiments en 3D dans QGIS" loading="lazy"></a><figcaption>Bâtiments en 3D dans QGIS</figcaption></figure>
+<div class="defile"><table><thead><tr><th>Étape</th><th>Outil</th><th>Donnée</th></tr></thead><tbody><tr><td>Emprises des bâtiments</td><td>service WFS de la Géoplateforme</td><td>BD TOPO</td></tr><tr><td>Nuage de points</td><td>PDAL (fourni avec QGIS)</td><td>LiDAR HD (COPC)</td></tr><tr><td>Reconstruction des toits et des murs</td><td>roofer 1.0.0</td><td>emprises et points</td></tr><tr><td>Affichage</td><td>QGIS et navigateur</td><td>CityJSON, GeoPackage, 3D Tiles</td></tr></tbody></table></div>
+<p>Le calcul se fait sur votre poste. La Géoplateforme fournit les données d'entrée.</p>
+<p>Les sources de chaque réglage sont listées dans le <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/blob/main/README.md#paramétrage-et-sources">README</a>.</p>
+<h2 id="2-prérequis">2. Prérequis</h2>
+<ul><li>Windows 11, 64 bits.</li><li>QGIS 3.44 installé avec l'installateur de <a href="https://qgis.org">https://qgis.org</a> (testé : 3.44.8 et 3.44.16).</li><li>Accès à <code>data.geopf.fr</code>, <code>github.com</code> et <code>cdn.jsdelivr.net</code>.</li><li>Un navigateur récent.</li><li>1 Go libre, davantage pour les grandes zones.</li><li>Une zone couverte par le LiDAR HD.</li></ul>
+<p>Ni Docker ni installation de Python.</p>
+<h2 id="3-installation">3. Installation</h2>
+<ol><li>Télécharger <code>batiments3d.zip</code> depuis la <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases">page des versions</a>.</li><li>QGIS : <strong>Extensions &gt; Installer/Gérer les extensions &gt; Installer depuis un ZIP</strong>.</li><li>Le panneau « Bâtiments 3D » apparaît à droite ; un bouton de la barre d'outils l'affiche ou le masque.</li><li>roofer (13 Mo) est téléchargé au premier calcul.</li></ol>
+<p>Après une mise à jour, redémarrer QGIS.</p>
+<h2 id="4-calculer-une-zone">4. Calculer une zone</h2>
+<ol><li><strong>Adresse</strong> : saisir et choisir une suggestion.</li><li><strong>Zone</strong> : « Carré autour de l'adresse » (500 m conseillés) ou « Emprise visible dans la carte ».</li><li><strong>Options</strong> : orthophoto, routes, 3D Tiles, ouverture des vues 3D.</li><li><strong>Calculer</strong>. QGIS reste utilisable ; « Annuler » arrête le calcul.</li></ol>
+<div class="defile"><table><thead><tr><th>Zone</th><th>Ordre de grandeur</th></tr></thead><tbody><tr><td>500 m en ville</td><td>2 à 3 minutes</td></tr><tr><td>4,2 × 3,2 km</td><td>environ 45 minutes</td></tr><tr><td>4,8 × 3,8 km</td><td>environ 2 heures</td></tr></tbody></table></div>
+<p>Les durées dépendent surtout du téléchargement du LiDAR et du nombre de bâtiments. La limite est de 5000 m de côté.</p>
+<p><strong>Règle de zone</strong> : tout bâtiment qui touche la zone est inclus en entier.</p>
+<h2 id="5-voir-les-résultats">5. Voir les résultats</h2>
+<p>Rubrique « Rouvrir un résultat déjà calculé » : choisir un dossier, puis un bouton.</p>
+<div class="defile"><table><thead><tr><th>Bouton</th><th>Effet</th></tr></thead><tbody><tr><td>Couches QGIS (GeoPackage)</td><td>bâtiments, orthophoto, relief et routes</td></tr><tr><td>Vue 3D dans le navigateur</td><td>ouvre <code>vue3d.html</code> (zones jusqu'à 2500 m de côté)</td></tr><tr><td>CityJSON dans QGIS</td><td>ouvre le modèle avec l'extension « CityJSON Loader »</td></tr><tr><td>3D Tiles dans QGIS</td><td>convertit le CityJSON et charge les tuiles</td></tr></tbody></table></div>
+<p>Dans la vue 3D de QGIS, ne charger qu'une seule de ces représentations à la fois, sinon les bâtiments sont en double. Enregistrer le projet avant d'ouvrir une vue 3D.</p>
+<p><strong>Zone 3D</strong> : pour le GeoPackage et le CityJSON, la vue 3D est limitée à un carré de 1 km. « Choisir la zone 3D d'un clic sur la carte » déplace ce carré ; « Retirer la limite » le supprime.</p>
+<p><strong>Navigateur</strong> : glisser pour tourner, clic droit pour se déplacer, molette pour zoomer.</p>
+<h2 id="6-fichiers-produits">6. Fichiers produits</h2>
+<p>Un dossier par calcul, par défaut dans <code>Documents\Batiments3D</code>.</p>
+<div class="defile"><table><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody><tr><td><code>batiments.city.json</code></td><td><strong>modèle de référence</strong> : CityJSON 2.0, Lambert-93, solides LoD 2.2, attributs BD TOPO</td></tr><tr><td><code>batiments_3d.gpkg</code></td><td>les mêmes surfaces pour QGIS</td></tr><tr><td><code>batiments_3d.geojson</code></td><td>surfaces avec altitudes, WGS84</td></tr><tr><td><code>tuiles3d\tileset.json</code></td><td>3D Tiles (si demandés)</td></tr><tr><td><code>vue3d.html</code></td><td>vue 3D pour le navigateur</td></tr><tr><td><code>ortho.tif</code>, <code>mnt.tif</code>, <code>routes.gpkg</code></td><td>fonds</td></tr><tr><td><code>controle_cityjson.txt</code></td><td>contrôle de complétude</td></tr><tr><td><code>parametres_roofer.txt</code></td><td>version, options et commande utilisées</td></tr><tr><td><code>zone.json</code></td><td>zone demandée</td></tr></tbody></table></div>
+<p><strong>Quel format choisir ?</strong></p>
+<ul><li><strong>CityJSON</strong> : le modèle complet, avec solides et types de surfaces.</li><li><strong>GeoPackage</strong> : le plus simple à manipuler dans QGIS.</li><li><strong>GeoJSON</strong> : échange avec des outils web ; il porte des surfaces avec altitudes, pas des solides.</li><li><strong>3D Tiles</strong> : diffusion et visualisation 3D.</li></ul>
+<p><strong>Complétude</strong> : le CityJSON est comparé aux bâtiments BD TOPO téléchargés. Les bâtiments que le LiDAR ne permet pas de reconstruire y figurent avec leur seule emprise.</p>
+<h2 id="7-3d-tiles">7. 3D Tiles</h2>
+<p>Format de diffusion 3D : un index <code>tileset.json</code> et des tuiles glTF.</p>
+<ul><li>3D Tiles 1.1, glTF 2.0 sans compression.</li><li>Murs gris clair, toits rouges.</li><li>Identifiant <code>cleabs</code> de chaque bâtiment écrit dans les tuiles.</li><li>Altitudes des données sources (IGN69).</li></ul>
+<p>Trois accès : la case « Écrire aussi des 3D Tiles » avant un calcul, le bouton « 3D Tiles dans QGIS », ou le traitement <code>batiments3d:tuiles3d</code>. Le chargement par l'extension ajoute à la couche son rendu 3D ; un projet en degrés passe en Lambert-93. Les triangles gris sur la carte 2D sont normaux.</p>
+<h2 id="8-traitements-processing">8. Traitements Processing</h2>
+<p>Boîte à outils, rubrique « Bâtiments 3D ».</p>
+<h3 id="batiments3dcalculer"><code>batiments3d:calculer</code></h3>
+<div class="defile"><table><thead><tr><th>Paramètre</th><th>Rôle</th><th>Défaut</th></tr></thead><tbody><tr><td><code>ADRESSE</code></td><td>adresse ou lieu</td><td>vide</td></tr><tr><td><code>COTE</code></td><td>côté du carré (m), 100 à 5000</td><td>500</td></tr><tr><td><code>EMPRISE</code></td><td>emprise, si l'adresse est vide</td><td>—</td></tr><tr><td><code>DOSSIER</code></td><td>dossier des résultats</td><td><code>Documents\Batiments3D</code></td></tr><tr><td><code>ORTHO</code></td><td>orthophoto au sol</td><td>oui</td></tr><tr><td><code>ROUTES</code></td><td>emprise des routes</td><td>non</td></tr><tr><td><code>TUILES</code></td><td>écrire aussi des 3D Tiles</td><td>non</td></tr><tr><td><code>VUE3D</code></td><td>ouvrir la vue navigateur</td><td>oui</td></tr><tr><td><code>VUE3D_QGIS</code></td><td>ouvrir la vue 3D de QGIS</td><td>oui</td></tr><tr><td><code>ROOFER_OPTIONS</code>, <code>ROOFER_CONFIG</code></td><td>réglages avancés</td><td>vides</td></tr></tbody></table></div>
+<p>Sorties : <code>CITYJSON</code>, <code>GPKG</code>, <code>GEOJSON</code>.</p>
+<h3 id="autres-traitements">Autres traitements</h3>
+<div class="defile"><table><thead><tr><th>Identifiant</th><th>Paramètres</th></tr></thead><tbody><tr><td><code>batiments3d:installer</code></td><td>aucun</td></tr><tr><td><code>batiments3d:afficher</code></td><td><code>GPKG</code>, <code>VUE3D_QGIS</code></td></tr><tr><td><code>batiments3d:ouvrir_cityjson</code></td><td><code>CITYJSON</code>, <code>FOND</code>, <code>VUE3D_QGIS</code></td></tr><tr><td><code>batiments3d:tuiles3d</code></td><td><code>CITYJSON</code>, <code>SORTIE</code>, <code>DECALAGE_Z</code>, <code>CHARGER</code>, <code>VUE3D_QGIS</code></td></tr></tbody></table></div>
+<p>Exemple dans la console Python de QGIS :</p>
+<pre><code>processing.run(&quot;batiments3d:tuiles3d&quot;,
+               {&quot;CITYJSON&quot;: r&quot;C:\chemin\batiments.city.json&quot;, &quot;CHARGER&quot;: True})</code></pre>
+<h2 id="9-paramètres-avancés-de-roofer">9. Paramètres avancés de roofer</h2>
+<p>Cocher « Paramètres avancés de roofer » :</p>
+<ul><li><strong>Options</strong> : options de roofer séparées par des espaces, par exemple <code>--lod11-fallback-planes 900</code>. Elles remplacent celles de l'extension en cas de recoupement.</li><li><strong>Fichier de configuration</strong> : un fichier <code>.toml</code> de roofer.</li><li><strong>Voir les options de roofer</strong> : liste complète et valeurs par défaut.</li></ul>
+<p>Les options d'aide ou de version et <code>--no-lod22</code> sont refusées. Chaque calcul garde son réglage dans <code>parametres_roofer.txt</code>.</p>
+<h2 id="10-scripts-de-comparaison">10. Scripts de comparaison</h2>
+<p>Dans le dossier <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/tree/main/comparaison"><code>comparaison</code></a> :</p>
+<ul><li>comparaison avec batiment3d.ign.fr, réglages dans <code>parametres.toml</code> (<a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/blob/main/comparaison/LISEZ-MOI.txt">notice</a>) ;</li><li><code>comparer_cityjson.py</code> : comparaison de deux CityJSON, bâtiment par bâtiment.</li></ul>
+<h2 id="11-en-cas-de-problème">11. En cas de problème</h2>
+<div class="defile"><table><thead><tr><th>Message ou symptôme</th><th>Que faire</th></tr></thead><tbody><tr><td>« Visual C++ »</td><td>installer <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">https://aka.ms/vs/17/release/vc_redist.x64.exe</a></td></tr><tr><td>« Erreur réseau »</td><td>vérifier la connexion et le proxy de Windows</td></tr><tr><td>« Pas de LiDAR HD sur cette zone »</td><td>la zone n'est pas couverte</td></tr><tr><td>Extension signalée « corrompue »</td><td>réinstaller la dernière version et redémarrer QGIS</td></tr><tr><td>Bâtiments en double en 3D</td><td>ne garder qu'une représentation chargée</td></tr></tbody></table></div>
+<p>Pour signaler un problème : <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/issues">tickets du dépôt</a>, avec le message affiché dans le journal du panneau.</p>
+<nav class="suite"><a href="tutoriel.html">← Tutoriel</a><a href="captures.html">Captures →</a></nav>
+</main>
+</div>
+<footer>Extension expérimentale, non officielle — licence GPL v3. Données : IGN.
+Reconstruction : <a href="https://github.com/3DBAG/roofer">roofer</a>.</footer>
+<dialog id="loupe"><img alt=""></dialog>
+<script>
+const d = document.getElementById("loupe");
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); d.querySelector("img").src = a.href;
+  d.querySelector("img").alt = a.querySelector("img").alt; d.showModal(); }));
+d.addEventListener("click", () => d.close());
+</script>
+</body>
+</html>

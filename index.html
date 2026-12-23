@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil — Bâtiments 3D (roofer)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="marque" href="index.html">Bâtiments 3D <span>expérimental</span></a>
+<nav><a href="index.html" aria-current="page">Accueil</a><a href="tutoriel.html">Tutoriel</a><a href="documentation.html">Documentation</a><a href="captures.html">Captures</a><a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer">GitHub</a></nav>
+</header>
+<div class="cadre">
+
+<main>
+<section class="heros">
+<h1>Les bâtiments d'une zone en 3D, depuis QGIS</h1>
+<p>Une adresse suffit : l'extension télécharge la BD TOPO et le LiDAR HD de la Géoplateforme,
+reconstruit les toits et les murs avec roofer, et affiche le résultat. Sous Windows, sans Docker.</p>
+<p class="boutons"><a class="bouton" href="tutoriel.html">Commencer le tutoriel</a>
+<a class="bouton second" href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases">Télécharger</a></p>
+<p class="note">Version expérimentale, non officielle. Testée sous Windows 11 avec QGIS 3.44.8 et 3.44.16.</p>
+</section>
+<figure><a class="zoom" href="img/navigateur.jpg"><img src="img/navigateur.jpg" alt="Vue 3D dans le navigateur" loading="lazy"></a><figcaption>Saint-Mandé : vue 3D produite par l&#x27;extension</figcaption></figure>
+<div class="cartes">
+<a href="tutoriel.html"><h2>Tutoriel</h2><p>Votre premier quartier en six étapes.</p></a>
+<a href="documentation.html"><h2>Documentation</h2><p>Installation, formats, 3D Tiles, traitements, paramètres, dépannage.</p></a>
+<a href="captures.html"><h2>Captures</h2><p>Le panneau, la carte, les vues 3D.</p></a>
+</div>
+<h2>Ce que vous obtenez</h2>
+<ul>
+<li><strong>CityJSON</strong> : le modèle 3D complet, en LoD 2.2.</li>
+<li><strong>GeoPackage</strong> et <strong>GeoJSON</strong> : pour les SIG et les outils web.</li>
+<li><strong>3D Tiles</strong> : pour la diffusion et la visualisation 3D.</li>
+</ul>
+<p>Le réglage de la reconstruction reprend le dépôt
+<a href="https://github.com/ignfab/roofer-with-ignf-datasets">ignfab/roofer-with-ignf-datasets</a>
+— <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer#paramétrage-et-sources">tableau des réglages et de leurs sources</a>.</p>
+<nav class="suite"><span></span><a href="tutoriel.html">Tutoriel →</a></nav>
+</main>
+</div>
+<footer>Extension expérimentale, non officielle — licence GPL v3. Données : IGN.
+Reconstruction : <a href="https://github.com/3DBAG/roofer">roofer</a>.</footer>
+<dialog id="loupe"><img alt=""></dialog>
+<script>
+const d = document.getElementById("loupe");
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); d.querySelector("img").src = a.href;
+  d.querySelector("img").alt = a.querySelector("img").alt; d.showModal(); }));
+d.addEventListener("click", () => d.close());
+</script>
+</body>
+</html>

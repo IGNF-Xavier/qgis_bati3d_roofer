@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutoriel — Bâtiments 3D (roofer)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="marque" href="index.html">Bâtiments 3D <span>expérimental</span></a>
+<nav><a href="index.html">Accueil</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="documentation.html">Documentation</a><a href="captures.html">Captures</a><a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer">GitHub</a></nav>
+</header>
+<div class="cadre avec-sommaire">
+<aside><p>Sur cette page</p><a href="#étape-1--installer-lextension">Étape 1 — Installer l&#x27;extension</a><a href="#étape-2--choisir-la-zone">Étape 2 — Choisir la zone</a><a href="#étape-3--choisir-les-options">Étape 3 — Choisir les options</a><a href="#étape-4--calculer">Étape 4 — Calculer</a><a href="#étape-5--regarder-le-résultat">Étape 5 — Regarder le résultat</a><a href="#étape-6--récupérer-les-fichiers">Étape 6 — Récupérer les fichiers</a><a href="#et-ensuite">Et ensuite</a></aside>
+<main>
+<h1 id="tutoriel--premier-quartier-en-3d">Tutoriel : premier quartier en 3D</h1>
+<p>Ce tutoriel reconstruit un carré de 500 m à Saint-Mandé (94), autour du 73 avenue de Paris. Comptez 2 à 3 minutes de calcul, plus l'installation.</p>
+<h2 id="étape-1--installer-lextension">Étape 1 — Installer l'extension</h2>
+<ol><li>Téléchargez <code>batiments3d.zip</code> sur la <a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases">page des versions</a>.</li><li>Dans QGIS : <strong>Extensions &gt; Installer/Gérer les extensions &gt; Installer depuis un ZIP</strong>.</li><li>Choisissez le fichier, puis <strong>Installer l'extension</strong>.</li><li>Le panneau « Bâtiments 3D » apparaît à droite.</li></ol>
+<h2 id="étape-2--choisir-la-zone">Étape 2 — Choisir la zone</h2>
+<figure><a class="zoom" href="img/panneau.png"><img src="img/panneau.png" alt="Le panneau Bâtiments 3D" loading="lazy"></a><figcaption>Le panneau, adresse saisie et options par défaut</figcaption></figure>
+<ol><li>Dans le champ d'adresse, tapez <code>73 avenue de Paris Saint-Mandé</code> et choisissez la suggestion.</li><li>Gardez <strong>Carré autour de l'adresse</strong>, côté <strong>500 m</strong>.</li></ol>
+<h2 id="étape-3--choisir-les-options">Étape 3 — Choisir les options</h2>
+<div class="defile"><table><thead><tr><th>Case</th><th>Pour ce tutoriel</th></tr></thead><tbody><tr><td>Orthophoto au sol</td><td>cochée</td></tr><tr><td>Routes (emprise au sol)</td><td>cochée</td></tr><tr><td>Écrire aussi des 3D Tiles</td><td>cochée</td></tr><tr><td>Ouvrir la vue 3D dans le navigateur</td><td>cochée</td></tr><tr><td>Ouvrir la vue 3D de QGIS</td><td>au choix, après avoir enregistré le projet</td></tr></tbody></table></div>
+<h2 id="étape-4--calculer">Étape 4 — Calculer</h2>
+<p>Cliquez sur <strong>Calculer</strong>. Le journal du panneau suit les étapes : bâtiments BD TOPO, dalles LiDAR HD, téléchargement des points, reconstruction par roofer, contrôle. roofer est téléchargé à la première utilisation.</p>
+<h2 id="étape-5--regarder-le-résultat">Étape 5 — Regarder le résultat</h2>
+<h3 id="dans-la-carte">Dans la carte</h3>
+<figure><a class="zoom" href="img/carte2d.jpg"><img src="img/carte2d.jpg" alt="Carte 2D du résultat" loading="lazy"></a><figcaption>Bâtiments reconstruits sur l&#x27;orthophoto. La zone pixellisée l&#x27;est à la source.</figcaption></figure>
+<h3 id="dans-le-navigateur">Dans le navigateur</h3>
+<figure><a class="zoom" href="img/navigateur.jpg"><img src="img/navigateur.jpg" alt="Vue 3D dans le navigateur" loading="lazy"></a><figcaption>323 bâtiments en 3D sur les 363 de la zone, avec l&#x27;orthophoto et les routes</figcaption></figure>
+<p>Glissez pour tourner, clic droit pour vous déplacer, molette pour zoomer. Les cases en haut à gauche masquent les bâtiments, la photo ou les routes.</p>
+<h3 id="dans-la-vue-3d-de-qgis-avec-les-3d-tiles">Dans la vue 3D de QGIS avec les 3D Tiles</h3>
+<p>Dans « Rouvrir un résultat déjà calculé », choisissez le dossier du calcul puis <strong>3D Tiles dans QGIS</strong>. Ouvrez ensuite la vue 3D : menu <strong>Vue &gt; Vue 3D &gt; Nouvelle vue cartographique 3D</strong>.</p>
+<figure><a class="zoom" href="img/vue3d_qgis.png"><img src="img/vue3d_qgis.png" alt="3D Tiles dans la vue 3D de QGIS" loading="lazy"></a><figcaption>3D Tiles : toits rouges, murs gris clair</figcaption></figure>
+<p>Dans la vue 3D, ne chargez qu'une représentation à la fois (GeoPackage, CityJSON ou 3D Tiles).</p>
+<h2 id="étape-6--récupérer-les-fichiers">Étape 6 — Récupérer les fichiers</h2>
+<p>Le dossier du calcul se trouve dans <code>Documents\Batiments3D</code>. Le modèle de référence est <code>batiments.city.json</code> ; les 3D Tiles sont dans <code>tuiles3d</code>. Voir <a href="documentation.html#6-fichiers-produits">les fichiers produits</a>.</p>
+<h2 id="et-ensuite">Et ensuite</h2>
+<ul><li>Essayer votre propre adresse, ou « Emprise visible dans la carte ».</li><li>Lancer le calcul depuis la <a href="documentation.html#8-traitements-processing">boîte à outils Processing</a>.</li><li>Modifier les <a href="documentation.html#9-paramètres-avancés-de-roofer">réglages de roofer</a>.</li></ul>
+<nav class="suite"><a href="index.html">← Accueil</a><a href="documentation.html">Documentation →</a></nav>
+</main>
+</div>
+<footer>Extension expérimentale, non officielle — licence GPL v3. Données : IGN.
+Reconstruction : <a href="https://github.com/3DBAG/roofer">roofer</a>.</footer>
+<dialog id="loupe"><img alt=""></dialog>
+<script>
+const d = document.getElementById("loupe");
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); d.querySelector("img").src = a.href;
+  d.querySelector("img").alt = a.querySelector("img").alt; d.showModal(); }));
+d.addEventListener("click", () => d.close());
+</script>
+</body>
+</html>

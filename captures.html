@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captures — Bâtiments 3D (roofer)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="marque" href="index.html">Bâtiments 3D <span>expérimental</span></a>
+<nav><a href="index.html">Accueil</a><a href="tutoriel.html">Tutoriel</a><a href="documentation.html">Documentation</a><a href="captures.html" aria-current="page">Captures</a><a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer">GitHub</a></nav>
+</header>
+<div class="cadre">
+
+<main>
+<h1>Captures</h1>
+<p>Cliquez sur une image pour l'agrandir.</p>
+<div class='galerie'><figure><a class="zoom" href="img/panneau.png"><img src="img/panneau.png" alt="Panneau de l&#x27;extension" loading="lazy"></a><figcaption>Le panneau « Bâtiments 3D »</figcaption></figure><figure><a class="zoom" href="img/carte2d.jpg"><img src="img/carte2d.jpg" alt="Carte 2D" loading="lazy"></a><figcaption>Résultat sur l&#x27;orthophoto (la zone pixellisée l&#x27;est à la source)</figcaption></figure><figure><a class="zoom" href="img/navigateur.jpg"><img src="img/navigateur.jpg" alt="Vue navigateur" loading="lazy"></a><figcaption>Vue 3D dans le navigateur, avec les routes</figcaption></figure><figure><a class="zoom" href="img/vue3d_qgis.png"><img src="img/vue3d_qgis.png" alt="Vue 3D de QGIS" loading="lazy"></a><figcaption>3D Tiles dans la vue 3D de QGIS</figcaption></figure></div>
+<nav class="suite"><a href="documentation.html">← Documentation</a><span></span></nav>
+</main>
+</div>
+<footer>Extension expérimentale, non officielle — licence GPL v3. Données : IGN.
+Reconstruction : <a href="https://github.com/3DBAG/roofer">roofer</a>.</footer>
+<dialog id="loupe"><img alt=""></dialog>
+<script>
+const d = document.getElementById("loupe");
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); d.querySelector("img").src = a.href;
+  d.querySelector("img").alt = a.querySelector("img").alt; d.showModal(); }));
+d.addEventListener("click", () => d.close());
+</script>
+</body>
+</html>
