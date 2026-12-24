@@ -1,5 +1,10 @@
 # Notes de version
 
+## 0.6.2 — 25 décembre 2026 — version expérimentale
+
+- Le panneau « Bâtiments 3D » a un ascenseur : il n'agrandit plus la fenêtre de QGIS au-delà de l'écran.
+- Notice : durée de calcul corrigée (3 à 4 minutes pour 500 m en ville).
+
 ## 0.6.1 — 8 décembre 2026 — version expérimentale
 
 - Ajout de la licence GNU GPL version 3.

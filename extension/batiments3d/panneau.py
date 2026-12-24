@@ -9,7 +9,8 @@ from qgis.PyQt.QtCore import QStandardPaths, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
                                  QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
-                                 QRadioButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
+                                 QRadioButton, QScrollArea, QSpinBox, QToolButton, QVBoxLayout,
+                                 QWidget)
 
 from . import chaine, vue, zone3d
 from .autocompletion import ChampAdresse
@@ -200,7 +201,15 @@ class Panneau(QDockWidget):
         plus.setMenu(menu)
         page.addWidget(plus)
         page.addStretch()
-        self.setWidget(corps)
+        # sans ascenseur, la hauteur du panneau s'impose a la fenetre de QGIS
+        defilement = QScrollArea()
+        defilement.setWidgetResizable(True)
+        defilement.setFrameShape(QScrollArea.Shape.NoFrame)
+        defilement.setWidget(corps)
+        # largeur inchangee : assez pour le contenu et la barre, sans defilement horizontal
+        defilement.setMinimumWidth(corps.minimumSizeHint().width()
+                                   + defilement.verticalScrollBar().sizeHint().width())
+        self.setWidget(defilement)
 
         self.bouton.clicked.connect(self.lancer)
         self.annuler_bouton.clicked.connect(self.annuler)
