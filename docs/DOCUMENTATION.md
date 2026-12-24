@@ -64,7 +64,7 @@ Après une mise à jour, redémarrer QGIS.
 
 | Zone | Ordre de grandeur |
 |---|---|
-| 500 m en ville | 2 à 3 minutes |
+| 500 m en ville | 3 à 4 minutes |
 | 4,2 × 3,2 km | environ 45 minutes |
 | 4,8 × 3,8 km | environ 2 heures |
 

@@ -1,7 +1,7 @@
 # Tutoriel : premier quartier en 3D
 
 Ce tutoriel reconstruit un carré de 500 m à Saint-Mandé (94), autour du 73 avenue de Paris.
-Comptez quelques minutes de calcul, plus l'installation.
+Comptez 3 à 4 minutes de calcul, plus l'installation.
 
 ## Étape 1 — Installer l'extension
 

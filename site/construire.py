@@ -164,7 +164,7 @@ reconstruit les toits et les murs avec roofer, et affiche le résultat. Sous Win
 <div class="cartes">
 <a href="tutoriel.html"><h2>Tutoriel</h2><p>Votre premier quartier en six étapes.</p></a>
 <a href="documentation.html"><h2>Documentation</h2><p>Installation, formats, 3D Tiles, traitements, paramètres, dépannage.</p></a>
-<a href="video.html"><h2>Vidéo</h2><p>Le tutoriel filmé et sous-titré, en 1 min 30.</p></a>
+<a href="video.html"><h2>Vidéo</h2><p>Le tutoriel filmé et sous-titré, en 2 min 20.</p></a>
 <a href="captures.html"><h2>Captures</h2><p>Le panneau, la carte, les vues 3D.</p></a>
 </div>
 <h2>Ce que vous obtenez</h2>
@@ -188,7 +188,7 @@ CAPTURES = "<h1>Captures</h1>\n<p>Cliquez sur une image pour l'agrandir.</p>\n<d
 VIDEO = ('<figure><video controls preload="metadata" playsinline poster="video/affiche.jpg">'
          '<source src="video/batiments3d.mp4" type="video/mp4">'
          '<a href="video/batiments3d.mp4">Télécharger la vidéo</a></video>'
-         '<figcaption>Tutoriel en vidéo (1 min 30, sous-titrée, sans son)</figcaption></figure>')
+         '<figcaption>Tutoriel en vidéo (2 min 20, sous-titrée, sans son)</figcaption></figure>')
 
 
 def page_video():
@@ -197,8 +197,8 @@ def page_video():
                     % (c["debut"], c["debut"] // 60, c["debut"] % 60, html.escape(c["titre"]),
                        html.escape(c["texte"], quote=False)) for c in chapitres)
     return ("<h1>Tutoriel en vidéo</h1>" + VIDEO
-            + "<p class='note'>Le calcul montré est réel, accéléré au montage. Le panneau et la carte sont "
-              "filmés hors de la fenêtre QGIS. Données : IGN.</p>"
+            + "<p class='note'>Filmé dans QGIS et Edge, sur un profil neuf ; les clics sont joués par "
+              "un script et le curseur est redessiné. Les attentes sont accélérées au montage. Données : IGN.</p>"
             + "<h2 id='chapitres'>Chapitres</h2><ol class='chapitres'>" + liste + "</ol>"
             + "<p>La même démarche, à suivre pas à pas : <a href='tutoriel.html'>tutoriel écrit</a>.</p>"
             + "<script>document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {"

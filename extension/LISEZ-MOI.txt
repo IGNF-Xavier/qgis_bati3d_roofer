@@ -50,7 +50,7 @@ CALCULER UN QUARTIER
  4. (Facultatif) Cochez « Paramètres avancés de roofer » pour ajouter des
     options à celles du dépôt IGNfab (voir plus bas).
  5. Cliquez sur « Calculer ». QGIS reste utilisable pendant ce temps
-    (environ 2 à 3 minutes pour 500 m en ville) ; « Annuler » arrête tout.
+    (environ 3 à 4 minutes pour 500 m en ville) ; « Annuler » arrête tout.
  6. Les couches arrivent dans QGIS, et les vues 3D s'ouvrent.
 
  Taille de la zone : il n'y a plus de limite à 1 km. Au-delà de 1000 m, le
