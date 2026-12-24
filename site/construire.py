@@ -6,6 +6,7 @@ Sources : site/tutoriel.md, docs/DOCUMENTATION.md, les captures de site/img et d
 Aucune bibliotheque a installer. Le resultat est publie sur la branche gh-pages.
 """
 import html
+import json
 import re
 import shutil
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT = "https://github.com/IGNF-Xavier/qgis_bati3d_roofer"
-PAGES = [("index.html", "Accueil"), ("tutoriel.html", "Tutoriel"),
+PAGES = [("index.html", "Accueil"), ("tutoriel.html", "Tutoriel"), ("video.html", "Vidéo"),
          ("documentation.html", "Documentation"), ("captures.html", "Captures")]
 
 
@@ -163,6 +164,7 @@ reconstruit les toits et les murs avec roofer, et affiche le résultat. Sous Win
 <div class="cartes">
 <a href="tutoriel.html"><h2>Tutoriel</h2><p>Votre premier quartier en six étapes.</p></a>
 <a href="documentation.html"><h2>Documentation</h2><p>Installation, formats, 3D Tiles, traitements, paramètres, dépannage.</p></a>
+<a href="video.html"><h2>Vidéo</h2><p>Le tutoriel filmé et sous-titré, en 1 min 30.</p></a>
 <a href="captures.html"><h2>Captures</h2><p>Le panneau, la carte, les vues 3D.</p></a>
 </div>
 <h2>Ce que vous obtenez</h2>
@@ -183,15 +185,39 @@ CAPTURES = "<h1>Captures</h1>\n<p>Cliquez sur une image pour l'agrandir.</p>\n<d
         ("Vue 3D de QGIS", "vue3d_qgis.png", "3D Tiles dans la vue 3D de QGIS")))
 
 
+VIDEO = ('<figure><video controls preload="metadata" playsinline poster="video/affiche.jpg">'
+         '<source src="video/batiments3d.mp4" type="video/mp4">'
+         '<a href="video/batiments3d.mp4">Télécharger la vidéo</a></video>'
+         '<figcaption>Tutoriel en vidéo (1 min 30, sous-titrée, sans son)</figcaption></figure>')
+
+
+def page_video():
+    chapitres = json.loads((RACINE / "site" / "video" / "chapitres.json").read_text(encoding="utf-8"))
+    liste = "".join('<li><button type="button" data-t="%d">%d:%02d</button> <strong>%s</strong><br>%s</li>'
+                    % (c["debut"], c["debut"] // 60, c["debut"] % 60, html.escape(c["titre"]),
+                       html.escape(c["texte"], quote=False)) for c in chapitres)
+    return ("<h1>Tutoriel en vidéo</h1>" + VIDEO
+            + "<p class='note'>Le calcul montré est réel, accéléré au montage. Le panneau et la carte sont "
+              "filmés hors de la fenêtre QGIS. Données : IGN.</p>"
+            + "<h2 id='chapitres'>Chapitres</h2><ol class='chapitres'>" + liste + "</ol>"
+            + "<p>La même démarche, à suivre pas à pas : <a href='tutoriel.html'>tutoriel écrit</a>.</p>"
+            + "<script>document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {"
+              "const v = document.querySelector('video'); v.currentTime = +b.dataset.t; v.play(); "
+              "v.scrollIntoView({block: 'center'}); }));</script>")
+
+
 def main(sortie):
     sortie.mkdir(parents=True, exist_ok=True)
     (sortie / "img").mkdir(exist_ok=True)
     for f in (RACINE / "site" / "img").iterdir():
         shutil.copy(f, sortie / "img" / f.name)
+    shutil.copytree(RACINE / "site" / "video", sortie / "video", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("*.json"))
     shutil.copy(RACINE / "docs" / "vue3d_qgis.png", sortie / "img" / "vue3d_qgis.png")
     shutil.copy(RACINE / "site" / "style.css", sortie / "style.css")
     (sortie / ".nojekyll").write_text("")
     pages = {"index.html": page("index.html", "Accueil", ACCUEIL),
+             "video.html": page("video.html", "Vidéo", page_video()),
              "captures.html": page("captures.html", "Captures", CAPTURES)}
     for fichier, titre, source in (("tutoriel.html", "Tutoriel", RACINE / "site" / "tutoriel.md"),
                                    ("documentation.html", "Documentation", RACINE / "docs" / "DOCUMENTATION.md")):
@@ -199,6 +225,8 @@ def main(sortie):
         # le sommaire ecrit dans le Markdown fait double emploi avec la colonne du site
         md = re.sub(r"(?m)^- \[\d+\. [^\]]+\]\(#[^)]+\)\n", "", md)
         corps, sommaire = convertir(md)
+        if fichier == "tutoriel.html":
+            corps = corps.replace("</h1>", "</h1>" + VIDEO, 1)
         pages[fichier] = page(fichier, titre, corps, sommaire)
     for nom, contenu in pages.items():
         (sortie / nom).write_text(contenu, encoding="utf-8")
@@ -206,7 +234,7 @@ def main(sortie):
     erreurs = []
     ids = {n: set(re.findall(r' id="([^"]+)"', c)) for n, c in pages.items()}
     for nom, contenu in pages.items():
-        for cible in re.findall(r'(?:href|src)="([^"]+)"', contenu):
+        for cible in re.findall(r'(?:href|src|poster)="([^"]+)"', contenu):
             if cible.startswith("http"):
                 continue
             chemin, _, fragment = cible.partition("#")

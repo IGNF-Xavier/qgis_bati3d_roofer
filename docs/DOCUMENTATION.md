@@ -1,5 +1,7 @@
 # Documentation — Bâtiments 3D (roofer)
 
+Tutoriel en vidéo (sous-titrée) : <https://ignf-xavier.github.io/qgis_bati3d_roofer/video.html>
+
 > Version expérimentale, non officielle.
 
 - [1. Principe](#1-principe)

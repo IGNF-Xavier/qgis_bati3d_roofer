@@ -1,0 +1,47 @@
+[
+ {
+  "debut": 0,
+  "titre": "Présentation",
+  "texte": "Bâtiments 3D est une extension QGIS expérimentale et non officielle. À partir d'une adresse, elle reconstruit les bâtiments en 3D, avec les données de l'IGN et l'outil roofer."
+ },
+ {
+  "debut": 13,
+  "titre": "Installer l'extension",
+  "texte": "Pour l'installer, téléchargez le fichier batiments3d.zip sur GitHub. Puis, dans QGIS, ouvrez le gestionnaire d'extensions et choisissez : Installer depuis un ZIP."
+ },
+ {
+  "debut": 25,
+  "titre": "Choisir la zone",
+  "texte": "Dans le panneau, tapez une adresse et choisissez la suggestion. Gardez un carré de 500 m autour de cette adresse."
+ },
+ {
+  "debut": 34,
+  "titre": "Choisir les options",
+  "texte": "L'orthophoto est déjà cochée. Ajoutez les routes et les 3D Tiles."
+ },
+ {
+  "debut": 40,
+  "titre": "Calculer",
+  "texte": "Cliquez sur Calculer. L'extension télécharge les bâtiments de la BD TOPO et les points du LiDAR HD, puis roofer reconstruit les toits et les murs. La vidéo est ici accélérée."
+ },
+ {
+  "debut": 53,
+  "titre": "Le résultat dans la carte",
+  "texte": "Les bâtiments reconstruits s'affichent sur l'orthophoto, avec les routes."
+ },
+ {
+  "debut": 59,
+  "titre": "Vue 3D dans le navigateur",
+  "texte": "Dans le navigateur, la vue 3D se tourne à la souris. Chaque couche peut être affichée ou masquée."
+ },
+ {
+  "debut": 69,
+  "titre": "Vue 3D de QGIS",
+  "texte": "Les 3D Tiles s'ouvrent aussi dans la vue 3D de QGIS. N'y chargez qu'une seule représentation des bâtiments à la fois."
+ },
+ {
+  "debut": 78,
+  "titre": "Rouvrir un résultat",
+  "texte": "Un résultat déjà calculé se rouvre depuis le bas du panneau : GeoPackage, navigateur, CityJSON ou 3D Tiles."
+ }
+]
