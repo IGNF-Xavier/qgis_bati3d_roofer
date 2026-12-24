@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo — Bâtiments 3D (roofer)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="marque" href="index.html">Bâtiments 3D <span>expérimental</span></a>
+<nav><a href="index.html">Accueil</a><a href="tutoriel.html">Tutoriel</a><a href="video.html" aria-current="page">Vidéo</a><a href="documentation.html">Documentation</a><a href="captures.html">Captures</a><a href="https://github.com/IGNF-Xavier/qgis_bati3d_roofer">GitHub</a></nav>
+</header>
+<div class="cadre">
+
+<main>
+<h1>Tutoriel en vidéo</h1><figure><video controls preload="metadata" playsinline poster="video/affiche.jpg"><source src="video/batiments3d.mp4" type="video/mp4"><a href="video/batiments3d.mp4">Télécharger la vidéo</a></video><figcaption>Tutoriel en vidéo (1 min 30, sous-titrée, sans son)</figcaption></figure><p class='note'>Le calcul montré est réel, accéléré au montage. Le panneau et la carte sont filmés hors de la fenêtre QGIS. Données : IGN.</p><h2 id='chapitres'>Chapitres</h2><ol class='chapitres'><li><button type="button" data-t="0">0:00</button> <strong>Présentation</strong><br>Bâtiments 3D est une extension QGIS expérimentale et non officielle. À partir d'une adresse, elle reconstruit les bâtiments en 3D, avec les données de l'IGN et l'outil roofer.</li><li><button type="button" data-t="13">0:13</button> <strong>Installer l&#x27;extension</strong><br>Pour l'installer, téléchargez le fichier batiments3d.zip sur GitHub. Puis, dans QGIS, ouvrez le gestionnaire d'extensions et choisissez : Installer depuis un ZIP.</li><li><button type="button" data-t="25">0:25</button> <strong>Choisir la zone</strong><br>Dans le panneau, tapez une adresse et choisissez la suggestion. Gardez un carré de 500 m autour de cette adresse.</li><li><button type="button" data-t="34">0:34</button> <strong>Choisir les options</strong><br>L'orthophoto est déjà cochée. Ajoutez les routes et les 3D Tiles.</li><li><button type="button" data-t="40">0:40</button> <strong>Calculer</strong><br>Cliquez sur Calculer. L'extension télécharge les bâtiments de la BD TOPO et les points du LiDAR HD, puis roofer reconstruit les toits et les murs. La vidéo est ici accélérée.</li><li><button type="button" data-t="53">0:53</button> <strong>Le résultat dans la carte</strong><br>Les bâtiments reconstruits s'affichent sur l'orthophoto, avec les routes.</li><li><button type="button" data-t="59">0:59</button> <strong>Vue 3D dans le navigateur</strong><br>Dans le navigateur, la vue 3D se tourne à la souris. Chaque couche peut être affichée ou masquée.</li><li><button type="button" data-t="69">1:09</button> <strong>Vue 3D de QGIS</strong><br>Les 3D Tiles s'ouvrent aussi dans la vue 3D de QGIS. N'y chargez qu'une seule représentation des bâtiments à la fois.</li><li><button type="button" data-t="78">1:18</button> <strong>Rouvrir un résultat</strong><br>Un résultat déjà calculé se rouvre depuis le bas du panneau : GeoPackage, navigateur, CityJSON ou 3D Tiles.</li></ol><p>La même démarche, à suivre pas à pas : <a href='tutoriel.html'>tutoriel écrit</a>.</p><script>document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {const v = document.querySelector('video'); v.currentTime = +b.dataset.t; v.play(); v.scrollIntoView({block: 'center'}); }));</script>
+<nav class="suite"><a href="tutoriel.html">← Tutoriel</a><a href="documentation.html">Documentation →</a></nav>
+</main>
+</div>
+<footer>Extension expérimentale, non officielle — licence GPL v3. Données : IGN.
+Reconstruction : <a href="https://github.com/3DBAG/roofer">roofer</a>.</footer>
+<dialog id="loupe"><img alt=""></dialog>
+<script>
+const d = document.getElementById("loupe");
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); d.querySelector("img").src = a.href;
+  d.querySelector("img").alt = a.querySelector("img").alt; d.showModal(); }));
+d.addEventListener("click", () => d.close());
+</script>
+</body>
+</html>

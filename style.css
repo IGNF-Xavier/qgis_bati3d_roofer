@@ -50,3 +50,7 @@ footer { border-top: 1px solid var(--bord); padding: 1.2rem; text-align: center;
 dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; cursor: zoom-out; }
 dialog img { display: block; max-width: 96vw; max-height: 94vh; }
 dialog::backdrop { background: rgb(0 0 0 / .85); }
+video { width: 100%; height: auto; display: block; border: 1px solid var(--bord); border-radius: 8px; background: #000; }
+.chapitres { list-style: none; padding: 0; }
+.chapitres li { margin-bottom: .8rem; }
+.chapitres button { font: inherit; font-size: .85rem; color: var(--accent); background: var(--carte); border: 1px solid var(--bord); border-radius: 6px; cursor: pointer; }
