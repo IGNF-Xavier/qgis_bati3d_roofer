@@ -208,7 +208,7 @@ processing.run("batiments3d:tuiles3d",
 
 ### En ligne de commande, sans ouvrir QGIS
 
-Le script [`scripts/calculer_zone.py`](../scripts/calculer_zone.py) exécute le même modèle depuis
+Le script [`scripts/calculer_zone.py`](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/blob/main/scripts/calculer_zone.py) exécute le même modèle depuis
 un terminal. Il ne fait pas partie du ZIP de l'extension : télécharger
 [les sources du dépôt](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/archive/refs/heads/main.zip),
 les décompresser, puis, depuis le dossier obtenu, dans PowerShell :
