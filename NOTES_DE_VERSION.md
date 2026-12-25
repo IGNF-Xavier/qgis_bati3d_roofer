@@ -1,5 +1,9 @@
 # Notes de version
 
+## 0.6.3 — 25 décembre 2026 — version expérimentale
+
+- « Plus… > Aide (notice) » ouvre la notice (elle n'était pas dans le dossier de l'extension).
+
 ## 0.6.2 — 25 décembre 2026 — version expérimentale
 
 - Le panneau « Bâtiments 3D » a un ascenseur : il n'agrandit plus la fenêtre de QGIS au-delà de l'écran.
