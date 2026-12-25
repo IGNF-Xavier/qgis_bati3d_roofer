@@ -175,6 +175,8 @@ class Afficher(Base):
         self.addParameter(QgsProcessingParameterFile(
             "GPKG", "Fichier batiments_3d.gpkg", extension="gpkg"))
         self.addParameter(QgsProcessingParameterBoolean(
+            "NAVIGATEUR", "Ouvrir aussi la vue 3D dans le navigateur", True))
+        self.addParameter(QgsProcessingParameterBoolean(
             "VUE3D_QGIS", "Ouvrir aussi la vue 3D de QGIS (enregistrez votre projet avant)",
             True))
 
@@ -185,7 +187,8 @@ class Afficher(Base):
         gpkg = self.parameterAsString(parameters, "GPKG", context)
         if not Path(gpkg).is_file():
             raise QgsProcessingException("Fichier introuvable.")
-        page = visu.ecrire(Path(gpkg).parent, chaine.environnement_qgis(), feedback)
+        navigateur = self.parameterAsBool(parameters, "NAVIGATEUR", context)
+        page = visu.ecrire(Path(gpkg).parent, chaine.environnement_qgis(), feedback) if navigateur else None
         vue.afficher(gpkg, context.project(), feedback)
         if page:
             vue.ouvrir_navigateur(page)
@@ -296,3 +299,33 @@ class Tuiles3D(Base):
             if self.vue_qgis:
                 vue.ouvrir_vue_qgis(feedback)
         return {}
+
+
+class VueNavigateur(Base):
+    NOM = "vue_navigateur"
+    TITRE = "6. Vue 3D dans le navigateur"
+    AIDE = ("Ouvre la vue 3D d'un calcul dans le navigateur : choisissez son fichier "
+            "batiments.city.json. La page vue3d.html du même dossier est créée si elle manque "
+            "(zones jusqu'à 2500 m de côté).")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("CITYJSON", "Fichier CityJSON", extension="json"))
+        self.addParameter(QgsProcessingParameterBoolean("OUVRIR", "Ouvrir la page dans le navigateur", True))
+        self.addOutput(QgsProcessingOutputFile("PAGE", "Page de la vue 3D"))
+
+    def flags(self):
+        return super().flags() | QgsProcessingAlgorithm.FlagNoThreading
+
+    def processAlgorithm(self, parameters, context, feedback):
+        dossier = Path(self.parameterAsString(parameters, "CITYJSON", context)).parent
+        page = dossier / "vue3d.html"
+        if not page.is_file():
+            if not (dossier / "batiments.city.json").is_file():
+                raise QgsProcessingException("Pas de batiments.city.json dans ce dossier.")
+            feedback.pushInfo("Création de la vue navigateur à partir du CityJSON…")
+            page = visu.ecrire(dossier, chaine.environnement_qgis(), feedback)
+            if page is None:
+                raise QgsProcessingException("Vue navigateur non créée (zone trop vaste ou sans 3D).")
+        if self.parameterAsBool(parameters, "OUVRIR", context):
+            vue.ouvrir_navigateur(page)
+        return {"PAGE": str(page)}

@@ -66,4 +66,5 @@ Le dossier du calcul se trouve dans `Documents\Batiments3D`. Le modèle de réf�
 
 - Essayer votre propre adresse, ou « Emprise visible dans la carte ».
 - Lancer le calcul depuis la [boîte à outils Processing](documentation.html#8-traitements-processing).
+- Tout enchaîner jusqu'aux 3D Tiles avec le modèle livré, « Tout enchaîner : bâtiments 3D et 3D Tiles ».
 - Modifier les [réglages de roofer](documentation.html#9-paramètres-avancés-de-roofer).

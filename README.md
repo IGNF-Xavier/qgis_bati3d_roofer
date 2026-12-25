@@ -1,8 +1,8 @@
 # Bâtiments 3D (roofer) — extension QGIS
 
-> **Version expérimentale (0.6.3), non officielle.**
+> **Version expérimentale (0.7.0), non officielle.**
 
-**Dernière version : [0.6.3](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/tag/v0.6.3)** · [toutes les versions](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases)
+**Dernière version : [0.7.0](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/tag/v0.7.0)** · [toutes les versions](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases)
 
 Reconstruit en 3D (LoD 2.2) les bâtiments d'une zone à partir de la **BD TOPO** et du
 **LiDAR HD** de la Géoplateforme, avec [roofer](https://github.com/3DBAG/roofer), sous Windows
@@ -23,7 +23,7 @@ traitements Processing, paramètres et dépannage.
 
 Testé sous Windows 11 avec QGIS 3.44.8 et 3.44.16.
 
-1. Télécharger [batiments3d.zip](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/download/v0.6.3/batiments3d.zip) (dernière version : 0.6.3).
+1. Télécharger [batiments3d.zip](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/download/v0.7.0/batiments3d.zip) (dernière version : 0.7.0).
 2. Dans QGIS : Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
 3. Après une mise à jour, redémarrer QGIS.
 
@@ -44,6 +44,8 @@ vue navigateur.
 | `batiments3d:afficher` | rouvre un résultat |
 | `batiments3d:ouvrir_cityjson` | ouvre un CityJSON (extension CityJSON Loader requise) |
 | `batiments3d:tuiles3d` | convertit un CityJSON en 3D Tiles et le charge dans QGIS |
+| `batiments3d:vue_navigateur` | ouvre la vue 3D d'un résultat dans le navigateur |
+| `batiments3d:tout_enchainer` | modèle : calcul d'une zone puis 3D Tiles ([documentation](docs/DOCUMENTATION.md#8-traitements-processing)) |
 
 ## Fichiers produits
 

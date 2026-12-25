@@ -4,7 +4,7 @@ from pathlib import Path
 
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
                        QgsCsException, QgsProcessingAlgRunnerTask, QgsProcessingContext,
-                       QgsProcessingFeedback, QgsProject, QgsSettings)
+                       QgsProcessingException, QgsProcessingFeedback, QgsProject, QgsSettings)
 from qgis.PyQt.QtCore import QStandardPaths, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
@@ -222,7 +222,8 @@ class Panneau(QDockWidget):
         self.maj_dossier()
 
     def journaliser(self, texte):
-        self.journal.appendPlainText(texte)
+        if not texte.startswith("Résultats: {"):  # ligne technique de processing.run
+            self.journal.appendPlainText(texte)
 
     def maj_dossier(self):
         self.lieu.setText(f"Résultats : {self.dossier}")
@@ -276,6 +277,16 @@ class Panneau(QDockWidget):
             return None
         return Path(d)
 
+    def traiter(self, nom, parametres):
+        """Exécute un traitement de l'extension ; ses messages vont dans le journal."""
+        import processing
+        try:
+            processing.run(f"batiments3d:{nom}", parametres, feedback=self.retour)
+        except QgsProcessingException as erreur:
+            self.journaliser(f"⚠ {erreur}")
+            return False
+        return True
+
     def ouvrir_gpkg(self):
         d = self.dossier_resultat()
         if d is None:
@@ -284,31 +295,19 @@ class Panneau(QDockWidget):
         if not gpkg.is_file():
             self.journaliser("⚠ Pas de batiments_3d.gpkg dans ce dossier.")
             return
-        vue.afficher(str(gpkg), QgsProject.instance(), self.retour)
-        self.journaliser(f"GeoPackage chargé : {d.name}")
-        if self.cb_qgis.isChecked():
-            vue.ouvrir_vue_qgis(self.retour)
+        if self.traiter("afficher", {"GPKG": str(gpkg), "NAVIGATEUR": False,
+                                     "VUE3D_QGIS": self.cb_qgis.isChecked()}):
+            self.journaliser(f"GeoPackage chargé : {d.name}")
 
     def ouvrir_page(self):
         d = self.dossier_resultat()
         if d is None:
             return
-        page = d / "vue3d.html"
-        if not page.is_file():
-            if not (d / "batiments.city.json").is_file():
-                self.journaliser("⚠ Pas de batiments.city.json dans ce dossier.")
-                return
-            self.journaliser("Création de la vue navigateur à partir du CityJSON…")
-            try:
-                from . import visu
-                page = visu.ecrire(d, chaine.environnement_qgis(), self.retour)
-            except Exception as erreur:  # message clair plutot qu'une trace
-                self.journaliser(f"⚠ Vue navigateur impossible : {erreur}")
-                return
-            if page is None:
-                self.journaliser("⚠ Vue navigateur non créée (zone trop vaste ou sans 3D).")
-                return
-        vue.ouvrir_navigateur(page)
+        fichier = d / "batiments.city.json"
+        if not fichier.is_file():
+            self.journaliser("⚠ Pas de batiments.city.json dans ce dossier.")
+            return
+        self.traiter("vue_navigateur", {"CITYJSON": str(fichier), "OUVRIR": True})
 
     def ouvrir_tuiles(self):
         d = self.dossier_resultat()

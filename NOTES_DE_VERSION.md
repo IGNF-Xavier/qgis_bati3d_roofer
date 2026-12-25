@@ -1,5 +1,11 @@
 # Notes de version
 
+## 0.7.0 — 25 décembre 2026 — version expérimentale
+
+- Modèle Processing « Tout enchaîner : bâtiments 3D et 3D Tiles » (`tout_enchainer.model3`) : adresse ou emprise, calcul puis 3D Tiles.
+- Nouveau traitement « 6. Vue 3D dans le navigateur » ; « 3. Voir des bâtiments en 3D » a une option pour ne pas ouvrir le navigateur.
+- Les boutons « Couches QGIS (GeoPackage) » et « Vue 3D dans le navigateur » du panneau passent par les traitements.
+
 ## 0.6.3 — 25 décembre 2026 — version expérimentale
 
 - « Plus… > Aide (notice) » ouvre la notice (elle n'était pas dans le dossier de l'extension).

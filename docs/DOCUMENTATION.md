@@ -135,7 +135,42 @@ normaux.
 
 ## 8. Traitements Processing
 
-Boîte à outils, rubrique « Bâtiments 3D ».
+Boîte à outils, rubrique « Bâtiments 3D ». Le panneau s'appuie sur ces traitements (calcul,
+réouverture d'un résultat, vue navigateur, CityJSON, 3D Tiles, installation).
+
+### Modèle « Tout enchaîner » (`batiments3d:tout_enchainer`)
+
+Un modèle Processing livré avec l'extension enchaîne le calcul d'une zone puis la création des
+3D Tiles. Dans la boîte à outils : « Bâtiments 3D » > « Modèle » > « Tout enchaîner : bâtiments 3D
+et 3D Tiles ».
+
+![Boîte de dialogue du modèle](modele_dialogue.png)
+
+| Paramètre | Rôle | Défaut |
+|---|---|---|
+| `adresse` | adresse ou lieu | vide |
+| `cote` | côté du carré autour de l'adresse (m) | 500 |
+| `emprise` | emprise, si l'adresse est vide | — |
+| `dossier` | dossier des résultats | à choisir |
+| `routes` | emprise des routes | oui |
+| `decalage_z` | décalage vertical des 3D Tiles (m) | 0 |
+
+Résultat : un sous-dossier daté avec le CityJSON, le GeoPackage, le GeoJSON, la page
+`vue3d.html` et les 3D Tiles (`tuiles3d`). Les couches sont chargées dans le projet ; le modèle
+n'ouvre pas de vue 3D.
+
+Exemple dans la console Python de QGIS :
+
+```python
+processing.run("batiments3d:tout_enchainer",
+               {"adresse": "73 avenue de Paris, Saint-Mandé", "cote": 500,
+                "dossier": r"C:\chemin\resultats", "routes": True, "decalage_z": 0})
+```
+
+Pour l'adapter : dans le Modeleur de QGIS, « Modèle » > « Ouvrir un modèle », choisir
+`tout_enchainer.model3` dans le dossier de l'extension, puis l'enregistrer sous un autre nom.
+
+![Le modèle dans le Modeleur](modeleur.png)
 
 ### `batiments3d:calculer`
 
@@ -159,9 +194,10 @@ Sorties : `CITYJSON`, `GPKG`, `GEOJSON`.
 | Identifiant | Paramètres |
 |---|---|
 | `batiments3d:installer` | aucun |
-| `batiments3d:afficher` | `GPKG`, `VUE3D_QGIS` |
+| `batiments3d:afficher` | `GPKG`, `NAVIGATEUR`, `VUE3D_QGIS` |
 | `batiments3d:ouvrir_cityjson` | `CITYJSON`, `FOND`, `VUE3D_QGIS` |
 | `batiments3d:tuiles3d` | `CITYJSON`, `SORTIE`, `DECALAGE_Z`, `CHARGER`, `VUE3D_QGIS` |
+| `batiments3d:vue_navigateur` | `CITYJSON`, `OUVRIR` |
 
 Exemple dans la console Python de QGIS :
 

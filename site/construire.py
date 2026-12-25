@@ -214,6 +214,8 @@ def main(sortie):
     shutil.copytree(RACINE / "site" / "video", sortie / "video", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("*.json"))
     shutil.copy(RACINE / "docs" / "vue3d_qgis.png", sortie / "img" / "vue3d_qgis.png")
+    for nom in ("modele_dialogue.png", "modeleur.png"):
+        shutil.copy(RACINE / "docs" / nom, sortie / "img" / nom)
     shutil.copy(RACINE / "site" / "style.css", sortie / "style.css")
     (sortie / ".nojekyll").write_text("")
     pages = {"index.html": page("index.html", "Accueil", ACCUEIL),

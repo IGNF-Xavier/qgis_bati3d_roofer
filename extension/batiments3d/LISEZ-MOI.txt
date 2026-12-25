@@ -135,6 +135,9 @@ ROUVRIR UN RÉSULTAT DÉJÀ CALCULÉ
  « Aide ». Ces traitements sont aussi dans la boîte à outils Processing,
  rubrique « Bâtiments 3D » (le traitement « Ouvrir un CityJSON » y
  accepte n'importe quel fichier CityJSON).
+ La boîte à outils contient aussi le modèle « Tout enchaîner : bâtiments 3D
+ et 3D Tiles » : adresse ou emprise et dossier des résultats, il calcule la
+ zone puis écrit les 3D Tiles. Il n'ouvre pas de vue 3D.
 
 
 3D TILES (pour d'autres logiciels, ou pour QGIS)
