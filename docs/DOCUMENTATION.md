@@ -206,6 +206,33 @@ processing.run("batiments3d:tuiles3d",
                {"CITYJSON": r"C:\chemin\batiments.city.json", "CHARGER": True})
 ```
 
+### En ligne de commande, sans ouvrir QGIS
+
+Le script [`scripts/calculer_zone.py`](../scripts/calculer_zone.py) exécute le même modèle depuis
+un terminal. Il ne fait pas partie du ZIP de l'extension : télécharger
+[les sources du dépôt](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/archive/refs/heads/main.zip),
+les décompresser, puis, depuis le dossier obtenu, dans PowerShell :
+
+```powershell
+& "C:\Program Files\QGIS 3.44.16\bin\python-qgis-ltr.bat" scripts\calculer_zone.py --adresse "73 avenue de Paris, Saint-Mandé" --cote 500 --dossier C:\resultats
+```
+
+Adapter le chemin à la version de QGIS installée (essayé avec QGIS 3.44.16).
+
+| Argument | Rôle | Défaut |
+|---|---|---|
+| `--adresse` | adresse ou lieu ; un carré est pris autour | — |
+| `--emprise XMIN YMIN XMAX YMAX` | emprise en Lambert-93, à la place de l'adresse | — |
+| `--cote` | côté du carré autour de l'adresse (m), 100 à 5000 | 500 |
+| `--dossier` | dossier des résultats (créé au besoin) | obligatoire |
+| `--sans-routes` | ne pas ajouter les routes | routes ajoutées |
+| `--decalage-z` | décalage vertical des 3D Tiles (m) | 0 |
+
+Les résultats sont ceux du modèle, sans projet QGIS ni vue 3D ouverte. Code de sortie : `0` si
+tout va bien, `1` si le calcul échoue, `2` si les arguments sont refusés. roofer est rangé dans
+le profil QGIS `default` ; la variable d'environnement `BATIMENTS3D_OUTILS` permet de choisir un
+autre dossier.
+
 ## 9. Paramètres avancés de roofer
 
 Cocher « Paramètres avancés de roofer » :

@@ -1,5 +1,9 @@
 # Notes de version
 
+## Depuis la 0.7.0
+
+- Script `scripts/calculer_zone.py` : calcul d'une zone et 3D Tiles en ligne de commande, sans ouvrir QGIS.
+
 ## 0.7.0 — 25 décembre 2026 — version expérimentale
 
 - Modèle Processing « Tout enchaîner : bâtiments 3D et 3D Tiles » (`tout_enchainer.model3`) : adresse ou emprise, calcul puis 3D Tiles.

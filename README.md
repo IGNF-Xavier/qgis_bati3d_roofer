@@ -47,6 +47,9 @@ vue navigateur.
 | `batiments3d:vue_navigateur` | ouvre la vue 3D d'un résultat dans le navigateur |
 | `batiments3d:tout_enchainer` | modèle : calcul d'une zone puis 3D Tiles ([documentation](docs/DOCUMENTATION.md#8-traitements-processing)) |
 
+**En ligne de commande**, sans ouvrir QGIS : [`scripts/calculer_zone.py`](scripts/calculer_zone.py)
+([mode d'emploi](docs/DOCUMENTATION.md#8-traitements-processing)).
+
 ## Fichiers produits
 
 | Fichier | Contenu |
