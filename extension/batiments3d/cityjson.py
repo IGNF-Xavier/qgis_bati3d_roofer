@@ -92,7 +92,7 @@ def controler(dossier, feedback=None, strict=True):
 
 
 def surfaces_3d(dossier):
-    """Surfaces LoD 2.2 lues directement dans le CityJSON, en coordonnees L93.
+    """Surfaces LoD 2.2 lues directement dans le CityJSON, dans la projection du fichier.
 
     Renvoie [(genre, [anneau, ...]), ...] ; les anneaux sont fermes.
     """

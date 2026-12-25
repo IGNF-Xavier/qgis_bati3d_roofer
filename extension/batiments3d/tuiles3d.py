@@ -2,10 +2,10 @@
 
 Principe : les coordonnees sont gardees en metres locaux autour du centre de la zone ; la
 transformation de la racine du tileset les place sur le globe (repere ECEF, EPSG:4978).
-Lambert-93 -> longitude/latitude : formules de la projection conique conforme (RGF93 / GRS80).
+Projection -> longitude/latitude : conique conforme pour le Lambert-93, UTM pour l'outre-mer (voir territoires).
 Deux niveaux : tuiles larges en LoD 1 (blocs) qui sont remplacees par les tuiles detaillees LoD 2.2 en
 s'approchant. Attributs par batiment (cleabs) : extensions EXT_mesh_features / EXT_structural_metadata.
-Pas de compression. Altitudes IGN69 gardees telles quelles (comme le site
+Pas de compression. Altitudes du referentiel local (IGN69 en metropole) gardees telles quelles (comme le site
 batiment3d.ign.fr) ; parametre decalage_z (m) pour les convertir en altitudes ellipsoidales si besoin.
 """
 import json
@@ -13,6 +13,11 @@ import math
 import struct
 import zlib
 from pathlib import Path
+
+try:
+    from . import territoires
+except ImportError:  # module lance seul, hors de l'extension
+    import territoires
 
 A, F = 6378137.0, 1 / 298.257222101          # GRS80
 E2 = F * (2 - F)
@@ -248,10 +253,11 @@ def convertir(cityjson, dossier, taille_tuile=500.0, avec_sol=False, decalage_z=
     xs, ys = [v[0] for v in V], [v[1] for v in V]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     zmin = min(v[2] for v in V)
-    lon, lat, theta, k = l93_vers_geo(cx, cy)
+    t = territoires.par_epsg(territoires.epsg_du_cityjson(d))
+    lon, lat, theta, k = l93_vers_geo(cx, cy) if t.utm is None else territoires.utm_vers_geo(cx, cy, *t.utm)
     ct, st = math.cos(theta), math.sin(theta)
 
-    def local(p):  # L93 (x,y,z) -> ENU local (E,N,U) en metres, centre = (cx,cy,zmin)
+    def local(p):  # projection locale (x,y,z) -> ENU local (E,N,U) en metres, centre = (cx,cy,zmin)
         dx, dy = p[0] - cx, p[1] - cy
         return ((dx * ct + dy * st) / k, (-dx * st + dy * ct) / k, p[2] - zmin)
 

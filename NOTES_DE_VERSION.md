@@ -1,7 +1,9 @@
 # Notes de version
 
-## Depuis la 0.7.0
+## 0.8.0 — 25 décembre 2026 — version expérimentale
 
+- Outre-mer : la projection locale est choisie selon la zone (2975, 5490, 2972, 4471) au lieu d'imposer le Lambert-93, pour le calcul, les fonds, la zone 3D et les 3D Tiles. Essayé à La Réunion et en Guadeloupe.
+- Hors territoires pris en charge, un message le dit.
 - Script `scripts/calculer_zone.py` : calcul d'une zone et 3D Tiles en ligne de commande, sans ouvrir QGIS.
 
 ## 0.7.0 — 25 décembre 2026 — version expérimentale

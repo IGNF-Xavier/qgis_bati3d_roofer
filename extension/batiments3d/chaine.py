@@ -24,11 +24,18 @@ from urllib.request import getproxies
 from qgis.core import QgsApplication, QgsProcessingException, QgsProcessingFeedback
 
 from . import build_pdal_pipeline as ignfab
+from . import territoires
 
 URL_ROOFER = ("https://github.com/3DBAG/roofer/releases/download/v1.0.0/"
               "roofer-windows-x86_64-v1.0.0.zip")
 EMPREINTE = "143413f13f347138dae731b345b8bcdc70f66e3f8bf77da260068f577b40ae7f"
-WFS = "WFS:https://data.geopf.fr/wfs?SERVICE=WFS&VERSION=2.0.0&SRSNAME=EPSG:2154"
+_WFS = "WFS:https://data.geopf.fr/wfs?SERVICE=WFS&VERSION=2.0.0&SRSNAME=EPSG:"
+
+
+def wfs(epsg):
+    return f"{_WFS}{epsg}"
+
+
 GEOCODAGE = "https://data.geopf.fr/geocodage/search?"
 SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 COTE_3D = 1000           # m : cote du carre affiche dans la vue 3D de QGIS
@@ -62,8 +69,17 @@ def geocoder(adresse):
     if not reponse.get("features"):
         raise QgsProcessingException(
             "Adresse introuvable : ajoutez la commune ou le code postal.")
-    p = reponse["features"][0]["properties"]
-    return p["label"], p["x"], p["y"]
+    entite = reponse["features"][0]
+    lon, lat = entite["geometry"]["coordinates"][:2]
+    return entite["properties"]["label"], lon, lat
+
+
+def territoire_de(lon, lat):
+    t = territoires.a_la_position(lon, lat)
+    if t is None:
+        raise QgsProcessingException(
+            f"Zone hors des territoires pris en charge ({territoires.PRIS_EN_CHARGE}).")
+    return t
 
 
 # --- outils externes ---------------------------------------------------------
@@ -239,8 +255,8 @@ def surfaces(geom):
     yield from parcourir(geom["boundaries"], valeurs, niveaux[geom["type"]])
 
 
-def convertir(dossier_roofer, sortie):
-    """CityJSONSeq -> un CityJSON unique + surfaces LoD 2.2 en GeoJSON (L93)."""
+def convertir(dossier_roofer, sortie, epsg=2154):
+    """CityJSONSeq -> un CityJSON unique + surfaces LoD 2.2 en GeoJSON."""
     fichiers = sorted(dossier_roofer.rglob("*.city.jsonl"))
     if not fichiers:
         raise QgsProcessingException("roofer n'a produit aucun fichier CityJSONSeq.")
@@ -287,13 +303,13 @@ def convertir(dossier_roofer, sortie):
         raise QgsProcessingException("Aucun bâtiment n'a pu être reconstruit en 3D.")
     (sortie / "batiments.city.json").write_text(
         json.dumps(cityjson, separators=(",", ":")), encoding="utf-8")
-    l93 = sortie / "surfaces_l93.geojson"
-    l93.write_text(json.dumps({
+    plan = sortie / "surfaces.geojson.tmp"
+    plan.write_text(json.dumps({
         "type": "FeatureCollection",
-        "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::2154"}},
+        "crs": {"type": "name", "properties": {"name": f"urn:ogc:def:crs:EPSG::{epsg}"}},
         "features": entites}), encoding="utf-8")
     bilan["batiments"] = len({e["properties"]["cleabs"] for e in entites})
-    return l93, bilan
+    return plan, bilan
 
 
 def surfaces_fautives(gpkg, env, feedback):
@@ -390,8 +406,8 @@ def noter_parametres(sortie, commande, options, config, env, feedback):
 
 
 def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
-             avec_tuiles=False, options_roofer="", config_roofer=None):
-    """bbox en Lambert-93. Renvoie (GeoPackage, GeoJSON)."""
+             avec_tuiles=False, options_roofer="", config_roofer=None, epsg=2154):
+    """bbox dans la projection EPSG:epsg (voir territoires). Renvoie (GeoPackage, GeoJSON)."""
     from . import fond  # importe ici : fond utilise les fonctions de ce module
     supplementaires = options_supplementaires(options_roofer, config_roofer)  # tot : echec rapide
     largeur, hauteur = bbox[2] - bbox[0], bbox[3] - bbox[1]
@@ -407,7 +423,8 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
     sortie = dossier / f"{nom}_{datetime.now():%Y%m%d-%H%M%S}"
     sortie.mkdir(parents=True)
     (sortie / "zone.json").write_text(json.dumps(  # zone demandee, utile pour comparer
-        {"bbox_l93": [round(v, 3) for v in bbox], "cote_m": round(max(largeur, hauteur), 1),
+        {("bbox_l93" if epsg == 2154 else "bbox"): [round(v, 3) for v in bbox],
+         "epsg": epsg, "cote_m": round(max(largeur, hauteur), 1),
          "date": datetime.now().isoformat(timespec="seconds")}), encoding="utf-8")
 
     def etape(pourcent, texte):
@@ -416,10 +433,13 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
         feedback.setProgress(pourcent)
         feedback.pushInfo(texte)
 
+    scr = f"EPSG:{epsg}"
+    if epsg != 2154:
+        feedback.pushInfo(f"{territoires.par_epsg(epsg).nom} : calcul en {scr}.")
     etape(2, "Téléchargement des emprises BD TOPO...")
     bati = sortie / "buildings.gpkg"
-    lancer(["ogr2ogr", "-f", "GPKG", "-nomd", bati, WFS, "BDTOPO_V3:batiment",
-            "-spat", *bbox, "-spat_srs", "EPSG:2154", "-t_srs", "EPSG:2154",
+    lancer(["ogr2ogr", "-f", "GPKG", "-nomd", bati, wfs(epsg), "BDTOPO_V3:batiment",
+            "-spat", *bbox, "-spat_srs", scr, "-t_srs", scr,
             "-dim", "2", "-nlt", "MULTIPOLYGON", "-nln", "buildings"], env, feedback)
     nb, etendue = info_couche(bati, "buildings", env, feedback)
     if not nb:
@@ -428,9 +448,9 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
 
     etape(18, f"{nb} bâtiments. Recherche des dalles LiDAR HD...")
     index = sortie / "lidar_tile_index.gpkg"
-    lancer(["ogr2ogr", "-f", "GPKG", "-nomd", index, WFS,
+    lancer(["ogr2ogr", "-f", "GPKG", "-nomd", index, wfs(epsg),
             "IGNF_LIDAR-HD_METADONNEE:metadata", "-spat", *zone,
-            "-spat_srs", "EPSG:2154", "-t_srs", "EPSG:2154",
+            "-spat_srs", scr, "-t_srs", scr,
             "-select", "url_npl,coordonnees_nw", "-nln", "lidar_tiles"], env, feedback)
     if not info_couche(index, "lidar_tiles", env, feedback)[0]:
         raise QgsProcessingException("Pas de LiDAR HD sur cette zone.")
@@ -459,7 +479,7 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
     env_roofer = environnement_roofer() | {"PATH": env["PATH"]}
     # options de l'utilisateur apres celles du depot IGNfab : elles les remplacent
     commande = [roofer, "-j", os.cpu_count() or 2,
-                "--polygon-source-layer", "buildings", "--srs", "EPSG:2154",
+                "--polygon-source-layer", "buildings", "--srs", scr,
                 "--h-terrain-strategy", "buffer_user",
                 "--h-terrain-attribute", "altitude_minimale_sol",
                 "--h-roof-attribute", "altitude_maximale_toit",
@@ -468,13 +488,13 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
     noter_parametres(sortie, commande, options_roofer, config_roofer, env_roofer, feedback)
 
     etape(93, "Écriture des résultats...")
-    l93, bilan = convertir(dossier_roofer, sortie)
+    plan, bilan = convertir(dossier_roofer, sortie, epsg)
     from . import cityjson
     cityjson.controler(sortie, feedback)  # leve une erreur si un batiment manque
     gpkg, geojson = sortie / "batiments_3d.gpkg", sortie / "batiments_3d.geojson"
     lancer(["ogr2ogr", "-f", "GPKG", "-nln", "surfaces_lod22", "-nlt", "POLYGONZ",
-            gpkg, l93], env, feedback)
-    l93.unlink()
+            gpkg, f"GeoJSON:{plan}"], env, feedback)
+    plan.unlink()
     etape(94, "Contrôle de compatibilité avec la vue 3D...")
     ecarter_surfaces_fautives(gpkg, env, feedback)
     # le GeoJSON est tire du GeoPackage controle
@@ -495,7 +515,7 @@ def calculer(bbox, dossier, nom, feedback, avec_ortho=False, avec_routes=False,
                 continue
             etape(pourcent, titre + "...")
             try:
-                fonction(sol, sortie, env, feedback)
+                fonction(sol, sortie, env, feedback, epsg)
             except QgsProcessingException as erreur:
                 feedback.reportError(f"{titre} non disponible : {erreur}")
     if avec_tuiles:

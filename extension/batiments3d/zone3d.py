@@ -11,21 +11,31 @@ from qgis.gui import QgsMapToolEmitPoint, QgsRubberBand
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
+from . import territoires
 from .chaine import COTE_3D
 
-L93 = QgsCoordinateReferenceSystem("EPSG:2154")
+WGS84 = QgsCoordinateReferenceSystem("EPSG:4326")
 _cadre = {"bande": None}
 
 
-def carre_autour(point_l93, cote):
+def systeme_local(point, crs):
+    """Projection en mètres du territoire où tombe le point (Lambert-93 hors territoires connus)."""
+    geo = QgsCoordinateTransform(crs, WGS84, QgsProject.instance()).transform(point)
+    t = territoires.a_la_position(geo.x(), geo.y())
+    return QgsCoordinateReferenceSystem(f"EPSG:{t.epsg if t else 2154}")
+
+
+def carre_autour(point, cote, crs):
+    """Carré de côté donné (limité à 1 km) autour d'un point exprimé dans la projection crs."""
     d = min(cote, COTE_3D) / 2
-    return QgsRectangle(point_l93.x() - d, point_l93.y() - d,
-                        point_l93.x() + d, point_l93.y() + d)
+    return QgsReferencedRectangle(
+        QgsRectangle(point.x() - d, point.y() - d, point.x() + d, point.y() + d), crs)
 
 
-def _vers_carte(rect_l93, canvas):
-    t = QgsCoordinateTransform(L93, canvas.mapSettings().destinationCrs(), QgsProject.instance())
-    return t.transformBoundingBox(rect_l93)
+def _vers_carte(rect, canvas):
+    t = QgsCoordinateTransform(rect.crs(), canvas.mapSettings().destinationCrs(),
+                               QgsProject.instance())
+    return t.transformBoundingBox(rect)
 
 
 def style_bande(bande, plein):
@@ -40,11 +50,10 @@ def effacer_cadre():
         _cadre["bande"] = None
 
 
-def definir(rect_l93, canvas):
+def definir(rect, canvas):
     """Fixe la zone 3D, la dessine sur la carte et cadre la carte dessus."""
-    QgsProject.instance().viewSettings().setPresetFullExtent(
-        QgsReferencedRectangle(rect_l93, L93))
-    rect_carte = _vers_carte(rect_l93, canvas)
+    QgsProject.instance().viewSettings().setPresetFullExtent(rect)
+    rect_carte = _vers_carte(rect, canvas)
     effacer_cadre()
     bande = QgsRubberBand(canvas, Qgis.GeometryType.Polygon)
     style_bande(bande, plein=False)
@@ -60,12 +69,13 @@ def retirer():
 
 
 def actuelle():
-    """Zone 3D en cours (QgsRectangle en Lambert-93) ou None."""
+    """Zone 3D en cours (QgsReferencedRectangle en mètres) ou None."""
     r = QgsProject.instance().viewSettings().presetFullExtent()
     if r.isNull():
         return None
-    t = QgsCoordinateTransform(r.crs(), L93, QgsProject.instance())
-    return t.transformBoundingBox(r)
+    local = systeme_local(r.center(), r.crs())
+    t = QgsCoordinateTransform(r.crs(), local, QgsProject.instance())
+    return QgsReferencedRectangle(t.transformBoundingBox(r), local)
 
 
 def limiter_si_trop_grand(canvas, feedback):
@@ -76,9 +86,10 @@ def limiter_si_trop_grand(canvas, feedback):
     e = projet.viewSettings().fullExtent()
     if e.isNull() or e.isEmpty():
         return
-    r = QgsCoordinateTransform(e.crs(), L93, projet).transformBoundingBox(e)
+    local = systeme_local(e.center(), e.crs())
+    r = QgsCoordinateTransform(e.crs(), local, projet).transformBoundingBox(e)
     if max(r.width(), r.height()) > COTE_3D:
-        definir(carre_autour(r.center(), COTE_3D), canvas)
+        definir(carre_autour(r.center(), COTE_3D, local), canvas)
         feedback.pushInfo(
             f"Les couches dépassent {COTE_3D} m : la vue 3D est limitée à un carré de "
             f"{COTE_3D} m au centre. Pour la déplacer, utilisez « Choisir la zone 3D » "
@@ -92,15 +103,16 @@ class OutilZone3D(QgsMapToolEmitPoint):
         super().__init__(canvas)
         self.canvas = canvas
         self.cote = cote          # fonction renvoyant le cote voulu (m)
-        self.apres = apres        # fonction(rect_l93) appelee au clic
+        self.apres = apres        # fonction(rect) appelee au clic
         self.bande = QgsRubberBand(canvas, Qgis.GeometryType.Polygon)
         style_bande(self.bande, plein=True)
         self.setCursor(Qt.CursorShape.CrossCursor)
 
     def rect_sous(self, point_carte):
-        t = QgsCoordinateTransform(self.canvas.mapSettings().destinationCrs(), L93,
-                                   QgsProject.instance())
-        return carre_autour(t.transform(point_carte), self.cote())
+        carte = self.canvas.mapSettings().destinationCrs()
+        local = systeme_local(point_carte, carte)
+        t = QgsCoordinateTransform(carte, local, QgsProject.instance())
+        return carre_autour(t.transform(point_carte), self.cote(), local)
 
     def canvasMoveEvent(self, evenement):
         rect = self.rect_sous(self.toMapCoordinates(evenement.pos()))

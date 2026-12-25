@@ -91,11 +91,13 @@ def ajouter_fond(dossier, projet, feedback, reference=None):
     une couche en Lambert-93, telecharge l'orthophoto et le relief sur la Geoplateforme
     (dossier "fond" a cote du fichier).
     """
-    from . import chaine, fond
+    from . import chaine, fond, territoires
     dossier = Path(dossier)
     if not (dossier / "ortho.tif").is_file() and reference is not None:
-        if reference.crs().authid() != "EPSG:2154":
-            feedback.pushInfo("Orthophoto non ajoutée : données hors Lambert-93.")
+        epsg = next((t.epsg for t in territoires.TERRITOIRES
+                     if reference.crs().authid() == f"EPSG:{t.epsg}"), None)
+        if epsg is None:
+            feedback.pushInfo("Orthophoto non ajoutée : projection des données non prise en charge.")
             return
         e = reference.extent()
         zone = [e.xMinimum() - 10, e.yMinimum() - 10, e.xMaximum() + 10, e.yMaximum() + 10]
@@ -108,7 +110,7 @@ def ajouter_fond(dossier, projet, feedback, reference=None):
                 continue
             feedback.pushInfo(f"Téléchargement : {titre}...")
             try:
-                fonction(zone, dossier, env, feedback)
+                fonction(zone, dossier, env, feedback, epsg)
             except QgsProcessingException as erreur:
                 feedback.reportError(f"{titre} non disponible : {erreur}")
     racine = projet.layerTreeRoot()
@@ -171,6 +173,19 @@ def charger(batiments, dossier, projet, feedback):
         feedback.pushInfo("Le relief du projet est celui de cette zone.")
 
 
+def passer_en_metres(projet, systeme, feedback):
+    """Met le projet dans la projection des données (la vue 3D a besoin de mètres).
+
+    En métropole, un projet déjà en mètres est laissé tel quel ; outre-mer, il est toujours
+    changé : le Lambert-93 ou le Web Mercator y déforment trop.
+    """
+    outre_mer = systeme.authid() != "EPSG:2154" and projet.crs() != systeme
+    if not projet.mapLayers() or projet.crs().isGeographic() or outre_mer:
+        projet.setCrs(systeme)
+        nom = "Lambert-93" if systeme.authid() == "EPSG:2154" else systeme.authid()
+        feedback.pushInfo(f"Projet passé en {nom}.")
+
+
 def afficher(gpkg, projet, feedback):
     """Charge le resultat dans la carte QGIS (2D)."""
     from . import zone3d
@@ -181,9 +196,7 @@ def afficher(gpkg, projet, feedback):
         feedback.reportError(f"Impossible de lire {gpkg}")
         return
     couche.loadNamedStyle(str(STYLE))
-    if not projet.mapLayers() or projet.crs().isGeographic():
-        projet.setCrs(couche.crs())
-        feedback.pushInfo("Projet passé en Lambert-93.")
+    passer_en_metres(projet, couche.crs(), feedback)
     charger(couche, Path(gpkg).parent, projet, feedback)
     if iface is None:
         return
@@ -197,7 +210,7 @@ def charger_tuiles(tileset, projet, feedback):
     """Charge un tileset 3D Tiles avec un rendu 3D (sans lui, la vue 3D ne montre que le dessin 2D)."""
     from qgis._3d import QgsTiledSceneLayer3DRenderer
     from qgis.core import QgsCoordinateReferenceSystem, QgsTiledSceneLayer
-    from . import zone3d
+    from . import territoires, zone3d
     zone3d.retirer()
     projet = projet or QgsProject.instance()
     tileset = Path(tileset)
@@ -208,10 +221,10 @@ def charger_tuiles(tileset, projet, feedback):
     rendu = QgsTiledSceneLayer3DRenderer()
     rendu.setLayer(couche)
     couche.setRenderer3D(rendu)
-    l93 = QgsCoordinateReferenceSystem("EPSG:2154")
-    if not projet.mapLayers() or projet.crs().isGeographic():
-        projet.setCrs(l93)  # la vue 3D a besoin d'un systeme en metres
-        feedback.pushInfo("Projet passé en Lambert-93.")
+    geo = QgsCoordinateTransform(couche.crs(), QgsCoordinateReferenceSystem("EPSG:4326"),
+                                 projet).transformBoundingBox(couche.extent()).center()
+    t = territoires.a_la_position(geo.x(), geo.y())
+    passer_en_metres(projet, QgsCoordinateReferenceSystem(f"EPSG:{t.epsg if t else 2154}"), feedback)
     projet.addMapLayer(couche)
     if iface is None:
         return

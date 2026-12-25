@@ -156,13 +156,13 @@ OÙ SONT LES FICHIERS ?
  Dans Documents\Batiments3D (modifiable avec « Changer le dossier »), un
  dossier par calcul :
 
- batiments.city.json    LE MODÈLE 3D DE LA ZONE (CityJSON 2.0, Lambert-93) :
+ batiments.city.json    LE MODÈLE 3D DE LA ZONE (CityJSON 2.0, Lambert-93 ; UTM outre-mer) :
                         solides LoD 2.2 avec toits, murs et sols, et les
                         attributs BD TOPO. C'est le fichier de référence.
  controle_cityjson.txt  preuve de complétude du CityJSON (voir plus bas)
  parametres_roofer.txt  le réglage de roofer utilisé pour ce calcul
  vue3d.html             la vue 3D, construite directement depuis le CityJSON
- batiments_3d.gpkg      les mêmes surfaces, pour QGIS (Lambert-93)
+ batiments_3d.gpkg      les mêmes surfaces, pour QGIS (même projection)
  batiments_3d.geojson   GeoJSON avec altitudes (WGS84)
  tuiles3d\             3D Tiles (si demandés)
  ortho.tif, mnt.tif     photo aérienne et relief du sol

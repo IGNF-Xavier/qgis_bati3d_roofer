@@ -2,9 +2,10 @@
 import re
 from pathlib import Path
 
-from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+from qgis.core import (QgsApplication, QgsCoordinateTransform,
                        QgsCsException, QgsProcessingAlgRunnerTask, QgsProcessingContext,
-                       QgsProcessingException, QgsProcessingFeedback, QgsProject, QgsSettings)
+                       QgsProcessingException, QgsProcessingFeedback, QgsProject,
+                       QgsReferencedRectangle, QgsSettings)
 from qgis.PyQt.QtCore import QStandardPaths, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
@@ -15,7 +16,6 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDockWidget, QFi
 from . import chaine, vue, zone3d
 from .autocompletion import ChampAdresse
 
-L93 = QgsCoordinateReferenceSystem("EPSG:2154")
 COTE_MAXI = chaine.COTE_CALCUL_MAXI
 COTE_CONFORT = chaine.COTE_CONFORT
 COTE_3D = chaine.COTE_3D
@@ -391,12 +391,13 @@ class Panneau(QDockWidget):
     # --- zone a calculer ------------------------------------------------------
 
     def emprise_carte(self):
-        """Emprise visible de la carte, en Lambert-93 (None si impossible)."""
+        """Emprise visible de la carte, en mètres dans la projection du territoire (None si impossible)."""
         carte = self.iface.mapCanvas()
         try:
-            t = QgsCoordinateTransform(carte.mapSettings().destinationCrs(), L93,
-                                       QgsProject.instance())
-            return t.transformBoundingBox(carte.extent())
+            source = carte.mapSettings().destinationCrs()
+            local = zone3d.systeme_local(carte.extent().center(), source)
+            t = QgsCoordinateTransform(source, local, QgsProject.instance())
+            return QgsReferencedRectangle(t.transformBoundingBox(carte.extent()), local)
         except QgsCsException:
             return None
 
@@ -437,7 +438,7 @@ class Panneau(QDockWidget):
                 self.journaliser(f"⚠ Emprise démesurée : garde-fou à {COTE_MAXI} m de côté.")
                 return None
             zone = {"ADRESSE": "", "EMPRISE": f"{r.xMinimum()},{r.xMaximum()},"
-                                              f"{r.yMinimum()},{r.yMaximum()} [EPSG:2154]"}
+                                              f"{r.yMinimum()},{r.yMaximum()} [{r.crs().authid()}]"}
         else:
             adresse = self.champ.text().strip()
             if len(adresse) < 3:
@@ -505,7 +506,7 @@ class Panneau(QDockWidget):
             "Pas de limite : la vue 3D prend toutes les couches (peut être lourde)."
             if z is None else
             f"Zone 3D : {z.width():.0f} × {z.height():.0f} m, centre "
-            f"{z.center().x():.0f} ; {z.center().y():.0f} (Lambert-93).")
+            f"{z.center().x():.0f} ; {z.center().y():.0f} ({z.crs().authid()}).")
 
     def choisir_zone3d(self):
         carte = self.iface.mapCanvas()
@@ -513,8 +514,8 @@ class Panneau(QDockWidget):
         carte.setMapTool(self.outil)
         self.journaliser("Cliquez sur la carte pour choisir le centre de la zone 3D.")
 
-    def zone3d_choisie(self, rect_l93):
-        zone3d.definir(rect_l93, self.iface.mapCanvas())
+    def zone3d_choisie(self, rect):
+        zone3d.definir(rect, self.iface.mapCanvas())
         self.iface.actionPan().trigger()
         self.maj_zone3d()
         self.journaliser("Zone 3D choisie. Ouverture de la vue 3D de QGIS…")

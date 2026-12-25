@@ -20,7 +20,9 @@ lecteur = argparse.ArgumentParser(description="Bâtiments 3D d'une zone et 3D Ti
 zone = lecteur.add_mutually_exclusive_group(required=True)
 zone.add_argument("--adresse", help="adresse ou lieu ; un carré est pris autour")
 zone.add_argument("--emprise", nargs=4, type=float, metavar=("XMIN", "YMIN", "XMAX", "YMAX"),
-                  help="emprise en Lambert-93 (EPSG:2154), en mètres")
+                  help="emprise en mètres, dans la projection --epsg")
+lecteur.add_argument("--epsg", type=int, default=2154,
+                     help="projection de --emprise (défaut : 2154, Lambert-93)")
 lecteur.add_argument("--cote", type=int, default=500,
                      help="côté du carré autour de l'adresse, de 100 à 5000 m (défaut : 500)")
 lecteur.add_argument("--dossier", required=True, help="dossier des résultats")
@@ -76,7 +78,7 @@ parametres = {"adresse": (args.adresse or "").strip(), "cote": args.cote, "dossi
               "routes": not args.sans_routes, "decalage_z": args.decalage_z}
 if args.emprise:
     x1, y1, x2, y2 = args.emprise
-    parametres["emprise"] = f"{x1},{x2},{y1},{y2} [EPSG:2154]"
+    parametres["emprise"] = f"{x1},{x2},{y1},{y2} [EPSG:{args.epsg}]"
 
 suivi = Suivi()  # à garder dans une variable tant que le traitement tourne
 code = 0

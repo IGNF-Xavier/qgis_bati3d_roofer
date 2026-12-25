@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from qgis.core import (
-    QgsCoordinateReferenceSystem, QgsProcessingAlgorithm, QgsProcessingException,
+    QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProcessingAlgorithm, QgsProcessingException,
     QgsProcessingOutputFile, QgsProcessingParameterBoolean, QgsProcessingParameterDefinition,
     QgsProcessingParameterExtent, QgsProcessingParameterFile,
     QgsProcessingParameterFolderDestination, QgsProcessingParameterNumber,
@@ -11,7 +11,6 @@ from qgis.PyQt.QtCore import QStandardPaths
 
 from . import chaine, visu, vue
 
-L93 = "EPSG:2154"
 COTE_MAXI = chaine.COTE_CALCUL_MAXI  # metres : garde-fou, pas une limite d'usage
 
 
@@ -29,6 +28,21 @@ class Base(QgsProcessingAlgorithm):
 
     def createInstance(self):
         return type(self)()
+
+
+WGS84 = "EPSG:4326"
+
+
+def emprise_locale(algorithme, parameters, context):
+    """(emprise en mètres, code EPSG) du paramètre EMPRISE, dans la projection de son territoire."""
+    geo = algorithme.parameterAsExtent(parameters, "EMPRISE", context,
+                                       QgsCoordinateReferenceSystem(WGS84))
+    if geo.isNull() or geo.isEmpty():
+        return None, None
+    t = chaine.territoire_de(geo.center().x(), geo.center().y())
+    r = algorithme.parameterAsExtent(parameters, "EMPRISE", context,
+                                     QgsCoordinateReferenceSystem(f"EPSG:{t.epsg}"))
+    return r, t.epsg
 
 
 class Installer(Base):
@@ -57,7 +71,8 @@ class Calculer(Base):
             "Comptez 2 à 3 minutes pour 500 m en ville ; au-delà de 1000 m, le calcul "
             "devient long (la vue 3D de QGIS se limite alors à un carré de 1 km, au choix). "
             f"Garde-fou : {COTE_MAXI} m de côté. Les données viennent de la "
-            "Géoplateforme (BD TOPO, LiDAR HD).")
+            "Géoplateforme (BD TOPO, LiDAR HD). Outre-mer, la projection locale est "
+            "choisie automatiquement.")
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterString(
@@ -106,9 +121,11 @@ class Calculer(Base):
         except QgsProcessingException as erreur:
             return False, str(erreur)
         if not self.parameterAsString(parameters, "ADRESSE", context).strip():
-            r = self.parameterAsExtent(parameters, "EMPRISE", context,
-                                       QgsCoordinateReferenceSystem(L93))
-            if r.isNull() or r.isEmpty():
+            try:
+                r, _ = emprise_locale(self, parameters, context)
+            except QgsProcessingException as erreur:
+                return False, str(erreur)
+            if r is None:
                 return False, "Tapez une adresse ou dessinez une emprise."
             if max(r.width(), r.height()) > COTE_MAXI:
                 return False, (f"Emprise trop grande ({r.width():.0f} x {r.height():.0f} m) : "
@@ -118,15 +135,19 @@ class Calculer(Base):
     def processAlgorithm(self, parameters, context, feedback):
         adresse = self.parameterAsString(parameters, "ADRESSE", context).strip()
         if adresse:
-            libelle, x, y = chaine.geocoder(adresse)
+            libelle, lon, lat = chaine.geocoder(adresse)
             feedback.pushInfo(f"Adresse trouvée : {libelle}")
+            epsg = chaine.territoire_de(lon, lat).epsg
+            point = QgsCoordinateTransform(
+                QgsCoordinateReferenceSystem(WGS84), QgsCoordinateReferenceSystem(f"EPSG:{epsg}"),
+                context.transformContext()).transform(lon, lat)
+            x, y = point.x(), point.y()
             demi = self.parameterAsInt(parameters, "COTE", context) / 2
             bbox = [round(x) - demi, round(y) - demi, round(x) + demi, round(y) + demi]
             nom = libelle
         else:
-            r = self.parameterAsExtent(parameters, "EMPRISE", context,
-                                       QgsCoordinateReferenceSystem(L93))
-            if r.isNull() or r.isEmpty():
+            r, epsg = emprise_locale(self, parameters, context)
+            if r is None:
                 raise QgsProcessingException(
                     "Tapez une adresse ou dessinez une emprise.")
             if max(r.width(), r.height()) > COTE_MAXI:
@@ -143,7 +164,8 @@ class Calculer(Base):
             self.parameterAsBool(parameters, "ROUTES", context),
             avec_tuiles=self.parameterAsBool(parameters, "TUILES", context),
             options_roofer=self.parameterAsString(parameters, "ROOFER_OPTIONS", context),
-            config_roofer=self.parameterAsString(parameters, "ROOFER_CONFIG", context) or None)
+            config_roofer=self.parameterAsString(parameters, "ROOFER_CONFIG", context) or None,
+            epsg=epsg)
         self.page = visu.ecrire(gpkg.parent, chaine.environnement_qgis(), feedback)
         self.gpkg = str(gpkg)
         self.vue3d = self.parameterAsBool(parameters, "VUE3D", context)
@@ -256,10 +278,10 @@ class OuvrirCityJSON(Base):
 class Tuiles3D(Base):
     NOM = "tuiles3d"
     TITRE = "5. 3D Tiles : créer à partir d'un CityJSON et ouvrir"
-    AIDE = ("Convertit un CityJSON (LoD 2.2, Lambert-93) en 3D Tiles 1.1 sans compression : un dossier "
+    AIDE = ("Convertit un CityJSON (LoD 2.2, Lambert-93 ou UTM outre-mer) en 3D Tiles 1.1 sans compression : un dossier "
             "avec tileset.json et des tuiles glTF, identifiant cleabs par bâtiment. "
             "Peut ensuite le charger dans QGIS avec son rendu 3D.\n\n"
-            "Décalage vertical : 0 garde les altitudes IGN69 telles quelles.")
+            "Décalage vertical : 0 garde les altitudes du fichier (IGN69 en métropole) telles quelles.")
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFile("CITYJSON", "Fichier CityJSON", extension="json"))

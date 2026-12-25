@@ -1,8 +1,8 @@
 # Bâtiments 3D (roofer) — extension QGIS
 
-> **Version expérimentale (0.7.0), non officielle.**
+> **Version expérimentale (0.8.0), non officielle.**
 
-**Dernière version : [0.7.0](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/tag/v0.7.0)** · [toutes les versions](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases)
+**Dernière version : [0.8.0](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/tag/v0.8.0)** · [toutes les versions](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases)
 
 Reconstruit en 3D (LoD 2.2) les bâtiments d'une zone à partir de la **BD TOPO** et du
 **LiDAR HD** de la Géoplateforme, avec [roofer](https://github.com/3DBAG/roofer), sous Windows
@@ -23,7 +23,7 @@ traitements Processing, paramètres et dépannage.
 
 Testé sous Windows 11 avec QGIS 3.44.8 et 3.44.16.
 
-1. Télécharger [batiments3d.zip](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/download/v0.7.0/batiments3d.zip) (dernière version : 0.7.0).
+1. Télécharger [batiments3d.zip](https://github.com/IGNF-Xavier/qgis_bati3d_roofer/releases/download/v0.8.0/batiments3d.zip) (dernière version : 0.8.0).
 2. Dans QGIS : Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
 3. Après une mise à jour, redémarrer QGIS.
 
@@ -54,14 +54,16 @@ vue navigateur.
 
 | Fichier | Contenu |
 |---|---|
-| `batiments.city.json` | modèle de référence (CityJSON 2.0, Lambert-93, solides LoD 2.2) |
+| `batiments.city.json` | modèle de référence (CityJSON 2.0, Lambert-93 ou UTM outre-mer, solides LoD 2.2) |
 | `batiments_3d.gpkg` | surfaces 3D pour QGIS |
 | `batiments_3d.geojson` | surfaces avec altitudes en WGS84 (le GeoJSON ne porte pas de solides) |
 | `tuiles3d/tileset.json` | 3D Tiles 1.1, glTF sans compression (facultatif) |
 | `parametres_roofer.txt` | version, options et commande roofer utilisées |
 
 Les 3D Tiles ont des murs gris clair et des toits rouges, et portent l'identifiant `cleabs` de
-chaque bâtiment. Les altitudes sont celles des données sources (IGN69).
+chaque bâtiment. Les altitudes sont celles des données sources (IGN69 en métropole).
+Outre-mer, la projection locale est choisie automatiquement : essayé à La Réunion et en
+Guadeloupe ([détail](docs/DOCUMENTATION.md#4-calculer-une-zone)).
 
 ## Paramétrage et sources
 

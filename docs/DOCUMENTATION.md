@@ -71,6 +71,23 @@ Après une mise à jour, redémarrer QGIS.
 Les durées dépendent surtout du téléchargement du LiDAR et du nombre de bâtiments.
 La limite est de 5000 m de côté.
 
+### Métropole et outre-mer
+
+La projection est choisie automatiquement selon l'emplacement de la zone ; tous les fichiers
+sont produits dans cette projection (le GeoJSON reste en WGS84).
+
+| Territoire | Projection | Essayé |
+|---|---|---|
+| Métropole | Lambert-93 (EPSG:2154) | calcul complet |
+| La Réunion | EPSG:2975 | calcul complet à Saint-Denis |
+| Guadeloupe | EPSG:5490 | calcul complet à Pointe-à-Pitre |
+| Martinique | EPSG:5490 | pas de LiDAR HD à Fort-de-France |
+| Guyane | EPSG:2972 | pas de LiDAR HD à Cayenne |
+| Mayotte | EPSG:4471 | pas de LiDAR HD à Mamoudzou |
+
+Sans LiDAR HD sur la zone, le calcul s'arrête avec le message « Pas de LiDAR HD sur cette
+zone » (état au 25 décembre 2026 aux points cités).
+
 **Règle de zone** : tout bâtiment qui touche la zone est inclus en entier.
 
 ## 5. Voir les résultats
@@ -99,7 +116,7 @@ Un dossier par calcul, par défaut dans `Documents\Batiments3D`.
 
 | Fichier | Contenu |
 |---|---|
-| `batiments.city.json` | **modèle de référence** : CityJSON 2.0, Lambert-93, solides LoD 2.2, attributs BD TOPO |
+| `batiments.city.json` | **modèle de référence** : CityJSON 2.0, Lambert-93 ou UTM outre-mer, solides LoD 2.2, attributs BD TOPO |
 | `batiments_3d.gpkg` | les mêmes surfaces pour QGIS |
 | `batiments_3d.geojson` | surfaces avec altitudes, WGS84 |
 | `tuiles3d\tileset.json` | 3D Tiles (si demandés) |
@@ -126,11 +143,12 @@ Format de diffusion 3D : un index `tileset.json` et des tuiles glTF.
 - 3D Tiles 1.1, glTF 2.0 sans compression.
 - Murs gris clair, toits rouges.
 - Identifiant `cleabs` de chaque bâtiment écrit dans les tuiles.
-- Altitudes des données sources (IGN69).
+- Altitudes des données sources (IGN69 en métropole, système local outre-mer).
 
 Trois accès : la case « Écrire aussi des 3D Tiles » avant un calcul, le bouton « 3D Tiles dans
 QGIS », ou le traitement `batiments3d:tuiles3d`. Le chargement par l'extension ajoute à la couche
-son rendu 3D ; un projet en degrés passe en Lambert-93. Les triangles gris sur la carte 2D sont
+son rendu 3D ; un projet en degrés passe en Lambert-93 (outre-mer, le projet passe
+dans la projection locale). Les triangles gris sur la carte 2D sont
 normaux.
 
 ## 8. Traitements Processing
@@ -222,7 +240,8 @@ Adapter le chemin à la version de QGIS installée (essayé avec QGIS 3.44.16).
 | Argument | Rôle | Défaut |
 |---|---|---|
 | `--adresse` | adresse ou lieu ; un carré est pris autour | — |
-| `--emprise XMIN YMIN XMAX YMAX` | emprise en Lambert-93, à la place de l'adresse | — |
+| `--emprise XMIN YMIN XMAX YMAX` | emprise en mètres, à la place de l'adresse | — |
+| `--epsg` | projection de `--emprise` (par exemple 2975 à La Réunion) | 2154 |
 | `--cote` | côté du carré autour de l'adresse (m), 100 à 5000 | 500 |
 | `--dossier` | dossier des résultats (créé au besoin) | obligatoire |
 | `--sans-routes` | ne pas ajouter les routes | routes ajoutées |
